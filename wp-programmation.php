@@ -1,14 +1,14 @@
 <?php
 /**
- * Plugin Name:       Programmation — Jours d'unité
- * Plugin URI:        https://na-yamaska.org/
- * Description:       Gestion de la programmation dans une table MySQL : formulaire d'administration, base vide à l'activation et shortcodes d'affichage.
- * Version:           1.3.0
+ * Plugin Name:       CSJ Programmation Jours d'unité
+ * Plugin URI:        https://github.com/csj5691-glitch/wp-programmation
+ * Description:       Gestion de la programmation dans une table MySQL : formulaire d'administration, formulaire par shortcode, widget et calcul automatique de l'heure de Paris.
+ * Version:           1.4.0
  * Requires at least: 5.8
  * Requires PHP:      7.4
- * Author:            Narcotiques Anonymes Yamaska
+ * Author:            csj5691-glitch
  * License:           GPL v2 or later
- * Text Domain:       wp-programmation
+ * Text Domain:       csj-programmation-jours-unite
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -17,8 +17,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 final class WP_Programmation {
 
-	const VERSION = '1.3.0';
-	const SLUG    = 'wp-programmation';
+	const VERSION = '1.4.0';
+	const SLUG    = 'csj-programmation-jours-unite';
 	const CAP     = 'manage_options';
 	const NONCE   = 'wp_programmation_nonce';
 	const ACTION  = 'wp_programmation_save';
@@ -28,10 +28,18 @@ final class WP_Programmation {
 	private static $table = null;
 
 	/**
+	 * Load translations (if a language pack is provided).
+	 */
+	public static function load_textdomain() {
+		load_plugin_textdomain( self::SLUG, false, dirname( plugin_basename( __FILE__ ) ) . '/languages/' );
+	}
+
+	/**
 	 * Register hooks.
 	 */
 	public static function boot() {
 		register_activation_hook( __FILE__, array( __CLASS__, 'activate' ) );
+		add_action( 'init', array( __CLASS__, 'load_textdomain' ) );
 		add_action( 'init', array( __CLASS__, 'handle_front_submission' ) );
 		add_action( 'widgets_init', array( __CLASS__, 'register_widget' ) );
 		add_action( 'admin_menu', array( __CLASS__, 'admin_menu' ) );
@@ -231,7 +239,8 @@ final class WP_Programmation {
 			$end     = isset( $_POST['heure_fin'] ) ? sanitize_text_field( wp_unslash( $_POST['heure_fin'] ) ) : '';
 
 			if ( '' !== $reunion && self::valid_date( $jour ) && self::valid_time( $start ) && self::valid_time( $end ) ) {
-				$type   = isset( $_POST['type'] ) && 'Service' === $_POST['type'] ? 'Service' : 'Normal';
+				$type_raw = isset( $_POST['type'] ) ? sanitize_key( wp_unslash( $_POST['type'] ) ) : '';
+				$type     = 'service' === $type_raw ? 'Service' : 'Normal';
 				$salle  = isset( $_POST['salle'] ) ? sanitize_text_field( wp_unslash( $_POST['salle'] ) ) : '';
 				$lien   = isset( $_POST['lien'] ) ? esc_url_raw( wp_unslash( $_POST['lien'] ) ) : '';
 				$themat = isset( $_POST['thematique'] ) ? sanitize_textarea_field( wp_unslash( $_POST['thematique'] ) ) : '';
@@ -544,7 +553,8 @@ final class WP_Programmation {
 		if ( 'logged' === $access && ! is_user_logged_in() ) {
 			self::front_redirect( 'error' );
 		}
-		if ( ! empty( $_POST['programmation_website'] ) ) {
+		$website = isset( $_POST['programmation_website'] ) ? sanitize_text_field( wp_unslash( $_POST['programmation_website'] ) ) : '';
+		if ( '' !== $website ) {
 			self::front_redirect( 'error' );
 		}
 
@@ -558,7 +568,8 @@ final class WP_Programmation {
 		}
 
 		global $wpdb;
-		$type   = isset( $_POST['type'] ) && 'Service' === $_POST['type'] ? 'Service' : 'Normal';
+		$type_raw = isset( $_POST['type'] ) ? sanitize_key( wp_unslash( $_POST['type'] ) ) : '';
+		$type     = 'service' === $type_raw ? 'Service' : 'Normal';
 		$salle  = isset( $_POST['salle'] ) ? sanitize_text_field( wp_unslash( $_POST['salle'] ) ) : '';
 		$lien   = isset( $_POST['lien'] ) ? esc_url_raw( wp_unslash( $_POST['lien'] ) ) : '';
 		$themat = isset( $_POST['thematique'] ) ? sanitize_textarea_field( wp_unslash( $_POST['thematique'] ) ) : '';

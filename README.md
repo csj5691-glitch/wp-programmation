@@ -1,4 +1,4 @@
-# Programmation — Jours d'unité
+# CSJ Programmation Jours d'unité
 
 Plugin WordPress autonome qui gère la programmation des réunions dans une **table MySQL** et affiche un formulaire d'ajout par code court.
 
@@ -7,6 +7,10 @@ Plugin WordPress autonome qui gère la programmation des réunions dans une **ta
 - Formulaire front-end via `[programmation_form]`.
 - Calcul automatique de l'heure de Paris à partir de l'heure de l'Est.
 - Données visibles et modifiables dans phpMyAdmin.
+
+## Différenciation
+
+Contrairement à un calendrier d'événements générique, ce plugin affiche systématiquement **l'heure de l'Est et l'heure de Paris** (changement d'heure inclus), ne produit **aucune ligne vide** quand il n'y a rien à montrer, et fournit un import reproductible d'un programme de 100 réunions. Administration, shortcode et widget alimentent la même table MySQL.
 
 ## Shortcodes
 
@@ -85,9 +89,8 @@ La désactivation conserve les données. La suppression du plugin supprime la ta
 
 Deux méthodes sont fournies pour charger les 100 réunions (thématiques, types, salles et lien Zoom) :
 
-1. **Recommandé** : dans l’administration, ouvrir **Programmation** et cliquer sur **Importer les 100 réunions des Jours d’unité**. Le plugin utilise `$wpdb`, donc les constantes `DB_NAME`, `DB_USER`, `DB_PASSWORD` et `DB_HOST` déjà fournies par WordPress/Pressable. Aucun identifiant à saisir, et l’import est relançable sans doublon.
-2. **Alternative PDO** : `import-jours-unite-pdo.php` utilise directement ces mêmes constantes. À ouvrir une fois dans le navigateur alors que tu es connecté comme administrateur, puis à supprimer.
-3. **phpMyAdmin** : le fichier `jours-unite-import.sql` contient les mêmes données. Remplacer `wp_` par le préfixe réel si nécessaire.
+1. **Recommandé** : dans l’administration, ouvrir **Programmation** et cliquer sur **Importer les 100 réunions des Jours d’unité**. Le plugin utilise `$wpdb`, donc les constantes `DB_NAME`, `DB_USER`, `DB_PASSWORD` et `DB_HOST` déjà fournies par WordPress. Aucun identifiant à saisir, et l’import est relançable sans doublon.
+2. **phpMyAdmin** : le fichier `jours-unite-import.sql` contient les mêmes données. Remplacer `wp_` par le préfixe réel si nécessaire.
 
 ## Créer un nouveau shortcode ou un widget (développement)
 
