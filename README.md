@@ -64,7 +64,11 @@ La désactivation conserve les données. La suppression du plugin supprime la ta
 
 ## Import des Jours d'unité 2026-2027
 
-Le fichier `jours-unite-import.sql` contient les 100 réunions (thématiques, types, salles et lien Zoom). À importer dans phpMyAdmin sur la base WordPress, après activation du plugin. Remplacer `wp_` par le préfixe réel si nécessaire.
+Deux méthodes sont fournies pour charger les 100 réunions (thématiques, types, salles et lien Zoom) :
+
+1. **Recommandé** : dans l’administration, ouvrir **Programmation** et cliquer sur **Importer les 100 réunions des Jours d’unité**. Le plugin utilise `$wpdb`, donc les constantes `DB_NAME`, `DB_USER`, `DB_PASSWORD` et `DB_HOST` déjà fournies par WordPress/Pressable. Aucun identifiant à saisir, et l’import est relançable sans doublon.
+2. **Alternative PDO** : `import-jours-unite-pdo.php` utilise directement ces mêmes constantes. À ouvrir une fois dans le navigateur alors que tu es connecté comme administrateur, puis à supprimer.
+3. **phpMyAdmin** : le fichier `jours-unite-import.sql` contient les mêmes données. Remplacer `wp_` par le préfixe réel si nécessaire.
 
 ## Licence
 

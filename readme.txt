@@ -3,7 +3,7 @@ Contributors: NA Yamaska
 Requires at least: 5.8
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 1.1.0
+Stable tag: 1.2.0
 License: GPLv2 or later
 
 Gestion de la programmation des réunions dans une table MySQL, avec formulaire d'administration et shortcodes d'affichage.
@@ -50,6 +50,10 @@ Colonnes : `id`, `reunion`, `jour`, `heure_est`, `heure_paris`, `thematique`, `t
 La désactivation conserve les données. La suppression du plugin supprime la table (fichier `uninstall.php`).
 
 == Changelog ==
+
+= 1.2.0 =
+* Import des 100 réunions des Jours d'unité depuis l'administration, sans phpMyAdmin ni identifiants à saisir.
+* Script PDO facultatif utilisant les constantes DB_* de WordPress/Pressable.
 
 = 1.1.0 =
 * Shortcode `[programmation_form]` avec contrôle d'accès et anti-spam.

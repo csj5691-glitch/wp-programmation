@@ -3,7 +3,7 @@
  * Plugin Name:       Programmation — Jours d'unité
  * Plugin URI:        https://na-yamaska.org/
  * Description:       Gestion de la programmation dans une table MySQL : formulaire d'administration, base vide à l'activation et shortcodes d'affichage.
- * Version:           1.1.0
+ * Version:           1.2.0
  * Requires at least: 5.8
  * Requires PHP:      7.4
  * Author:            Narcotiques Anonymes Yamaska
@@ -17,7 +17,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 final class WP_Programmation {
 
-	const VERSION = '1.1.0';
+	const VERSION = '1.2.0';
 	const SLUG    = 'wp-programmation';
 	const CAP     = 'manage_options';
 	const NONCE   = 'wp_programmation_nonce';
@@ -209,6 +209,12 @@ final class WP_Programmation {
 				$done = $wpdb->delete( $table, array( 'id' => $id ), array( '%d' ) );
 				$notice = false !== $done ? 'deleted' : 'error';
 			}
+		} elseif ( 'import_ju' === $action ) {
+			$result = self::import_jours_unite();
+			$notice = false !== $result ? 'imported' : 'error';
+			if ( is_array( $result ) ) {
+				$notice = 'imported_' . $result['inserted'] . '_' . $result['updated'];
+			}
 		} else {
 			$reunion = isset( $_POST['reunion'] ) ? sanitize_text_field( wp_unslash( $_POST['reunion'] ) ) : '';
 			$jour    = isset( $_POST['jour'] ) ? sanitize_text_field( wp_unslash( $_POST['jour'] ) ) : '';
@@ -263,6 +269,18 @@ final class WP_Programmation {
 			return;
 		}
 		$notice  = sanitize_key( $_GET['wp_programmation_notice'] );
+
+		if ( 0 === strpos( $notice, 'imported_' ) ) {
+			$parts = explode( '_', $notice );
+			$label = sprintf(
+				'Import terminé : %d événement(s) ajouté(s), %d mis à jour.',
+				isset( $parts[1] ) ? (int) $parts[1] : 0,
+				isset( $parts[2] ) ? (int) $parts[2] : 0
+			);
+			echo '<div class="notice notice-success is-dismissible"><p>' . esc_html( $label ) . '</p></div>';
+			return;
+		}
+
 		$labels  = array(
 			'added'   => 'Événement ajouté.',
 			'updated' => 'Événement mis à jour.',
@@ -274,6 +292,66 @@ final class WP_Programmation {
 		}
 		$class = 'error' === $notice ? 'notice-error' : 'notice-success';
 		echo '<div class="notice ' . esc_attr( $class ) . ' is-dismissible"><p>' . esc_html( $labels[ $notice ] ) . '</p></div>';
+	}
+
+	/**
+	 * Import the 100 Jours d'unité meetings into MySQL.
+	 *
+	 * Uses $wpdb, which reads DB_NAME / DB_USER / DB_PASSWORD / DB_HOST
+	 * provided by WordPress (no credentials stored in this plugin).
+	 *
+	 * @return array|false
+	 */
+	private static function import_jours_unite() {
+		$file = plugin_dir_path( __FILE__ ) . 'jours-unite-data.php';
+		if ( ! file_exists( $file ) ) {
+			return false;
+		}
+		$rows = require $file;
+		if ( ! is_array( $rows ) ) {
+			return false;
+		}
+
+		global $wpdb;
+		$table    = self::table();
+		$inserted = 0;
+		$updated  = 0;
+
+		foreach ( $rows as $r ) {
+			if ( ! isset( $r['reunion'], $r['jour'], $r['heure_est'] ) ) {
+				continue;
+			}
+			$id = $wpdb->get_var(
+				$wpdb->prepare(
+					"SELECT id FROM {$table} WHERE jour = %s AND reunion = %s AND heure_est = %s LIMIT 1",
+					$r['jour'],
+					$r['reunion'],
+					$r['heure_est']
+				)
+			);
+
+			$data = array(
+				'reunion'     => sanitize_text_field( $r['reunion'] ),
+				'jour'        => sanitize_text_field( $r['jour'] ),
+				'heure_est'   => sanitize_text_field( $r['heure_est'] ),
+				'heure_paris' => sanitize_text_field( isset( $r['heure_paris'] ) ? $r['heure_paris'] : '' ),
+				'thematique'  => sanitize_textarea_field( isset( $r['thematique'] ) ? $r['thematique'] : '' ),
+				'type'        => isset( $r['type'] ) && 'Service' === $r['type'] ? 'Service' : 'Normal',
+				'salle'       => sanitize_text_field( isset( $r['salle'] ) ? $r['salle'] : 'Virtuel (Zoom)' ),
+				'lien'        => esc_url_raw( isset( $r['lien'] ) ? $r['lien'] : self::ZOOM ),
+			);
+			$formats = array_fill( 0, count( $data ), '%s' );
+
+			if ( $id ) {
+				$wpdb->update( $table, $data, array( 'id' => (int) $id ), $formats, array( '%d' ) );
+				$updated++;
+			} else {
+				$wpdb->insert( $table, $data, $formats );
+				$inserted++;
+			}
+		}
+
+		return array( 'inserted' => $inserted, 'updated' => $updated );
 	}
 
 	/**
@@ -305,6 +383,13 @@ final class WP_Programmation {
 		<div class="wrap wpprog-admin">
 			<h1>Programmation</h1>
 			<p>Les événements sont enregistrés dans la table MySQL <code><?php echo esc_html( self::table() ); ?></code>, visible dans phpMyAdmin.</p>
+
+			<form method="post" action="" class="wpprog-import">
+				<?php wp_nonce_field( self::ACTION, self::NONCE ); ?>
+				<input type="hidden" name="wp_programmation_action" value="import_ju" />
+				<?php submit_button( 'Importer les 100 réunions des Jours d’unité', 'secondary' ); ?>
+				<span class="description">Relançable sans doublon : les réunions déjà présentes sont mises à jour.</span>
+			</form>
 
 			<h2><?php echo $edit ? 'Modifier l’événement' : 'Ajouter un événement'; ?></h2>
 			<form method="post" action="">
