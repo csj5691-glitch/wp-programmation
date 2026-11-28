@@ -1,16 +1,17 @@
-# CSJ Programmation Jours d'unité
+# CSJ Programmation
 
-Plugin WordPress autonome qui gère la programmation des réunions dans une **table MySQL** et affiche un formulaire d'ajout par code court.
+Plugin WordPress autonome qui gère la programmation des réunions dans une **table MySQL**, avec formulaire d'administration, formulaire par code court et widget.
 
 - Crée une table vide `{préfixe}programmation_evenements` à l'activation.
 - Page d'administration **Programmation** : ajout, modification et suppression d'événements.
 - Formulaire front-end via `[programmation_form]`.
 - Calcul automatique de l'heure de Paris à partir de l'heure de l'Est.
 - Données visibles et modifiables dans phpMyAdmin.
+- Import local facultatif : aucun événement n'est fourni avec le plugin.
 
 ## Différenciation
 
-Contrairement à un calendrier d'événements générique, ce plugin affiche systématiquement **l'heure de l'Est et l'heure de Paris** (changement d'heure inclus), ne produit **aucune ligne vide** quand il n'y a rien à montrer, et fournit un import reproductible d'un programme de 100 réunions. Administration, shortcode et widget alimentent la même table MySQL.
+Contrairement à un calendrier d'événements générique, ce plugin affiche systématiquement **l'heure de l'Est et l'heure de Paris** (changement d'heure inclus), ne produit **aucune ligne vide** quand il n'y a rien à montrer, et offre trois points d'entrée (administration, shortcode, widget) sur une seule table.
 
 ## Shortcodes
 
@@ -23,21 +24,16 @@ Contrairement à un calendrier d'événements générique, ce plugin affiche sys
 ### Utiliser un shortcode dans une page
 
 1. Ouvrir la page à modifier.
-2. En mode **Texte/Code** (ou dans un bloc **Shortcode** en éditeur par blocs), saisir par exemple :
-   ```
-   [programmation type="service"]
-   ```
+2. En mode **Texte/Code** (ou dans un bloc **Shortcode**), saisir par exemple `[programmation type="service"]`.
 3. Publier / Mettre à jour.
 
 ### Utiliser le widget
 
 1. Aller dans **Apparence → Widgets**.
-2. Glisser le widget **Programmation** dans la barre latérale (ou un autre emplacement de widget).
+2. Glisser le widget **Programmation** dans la barre latérale.
 3. Choisir l’affichage : table complète, événement en cours ou formulaire d’ajout.
 4. Facultatif : filtrer par type (`Normal` / `Service`) ou par jour, et définir l’accès au formulaire.
 5. Enregistrer.
-
-Le widget accepte les mêmes données que les shortcodes : la table, l’événement en cours et le formulaire.
 
 ### Formulaire
 
@@ -85,36 +81,26 @@ Table : `wp_programmation_evenements` (remplacer `wp_` par le préfixe réel du 
 
 La désactivation conserve les données. La suppression du plugin supprime la table via `uninstall.php`.
 
-## Import des Jours d'unité 2026-2027
+## Import local facultatif
 
-Deux méthodes sont fournies pour charger les 100 réunions (thématiques, types, salles et lien Zoom) :
+Aucun événement n'est inclus dans le plugin public. Pour importer des données en masse :
 
-1. **Recommandé** : dans l’administration, ouvrir **Programmation** et cliquer sur **Importer les 100 réunions des Jours d’unité**. Le plugin utilise `$wpdb`, donc les constantes `DB_NAME`, `DB_USER`, `DB_PASSWORD` et `DB_HOST` déjà fournies par WordPress. Aucun identifiant à saisir, et l’import est relançable sans doublon.
-2. **phpMyAdmin** : le fichier `jours-unite-import.sql` contient les mêmes données. Remplacer `wp_` par le préfixe réel si nécessaire.
+1. Déposer un fichier `programmation-import-data.php` dans `wp-content/plugins/csj-programmation/`.
+2. Ouvrir le menu **Programmation** : le bouton **Importer les événements (fichier de données)** apparaît.
+3. Cliquer sur le bouton. L'import est relançable sans doublon.
+4. Supprimer le fichier de données après l'import.
+
+Le plugin utilise `$wpdb` et les constantes `DB_*` fournies par WordPress : aucun identifiant à saisir.
 
 ## Créer un nouveau shortcode ou un widget (développement)
 
-Dans WordPress, un shortcode s’enregistre avec `add_shortcode()` :
+Un shortcode s’enregistre avec `add_shortcode()` et sa fonction **retourne** une chaîne HTML.
 
-```php
-add_shortcode( 'mon_code', array( 'Ma_Classe', 'rendre' ) );
-```
-
-La fonction de rendu reçoit les attributs et **retourne** une chaîne HTML (elle ne doit pas faire d’`echo` direct).
-
-Un widget s’enregistre avec `widgets_init` et une classe qui étend `WP_Widget` :
-
-```php
-add_action( 'widgets_init', function () {
-    register_widget( 'Mon_Widget' );
-} );
-```
-
-La classe doit définir `__construct()`, `widget()` (affichage), `form()` (réglages admin) et `update()` (sauvegarde). C’est exactement le modèle utilisé ici dans `wp-programmation.php` et `class-widget.php`.
+Un widget s’enregistre avec `widgets_init` et une classe qui étend `WP_Widget` avec `__construct()`, `widget()`, `form()` et `update()`. Voir `wp-programmation.php` et `class-widget.php`.
 
 ## Visuels WordPress.org
 
-Le dossier `assets/` contient l’icône `icon-128x128.png` et la bannière `banner-772x250.png` générées à partir de l’image fournie. Voir `SUBMIT-WORDPRESS-ORG.md` pour la soumission.
+Le dossier `assets/` contient l’icône `icon-128x128.png` et la bannière `banner-772x250.png`. Voir `SUBMIT-WORDPRESS-ORG.md` pour la soumission.
 
 ## Licence
 

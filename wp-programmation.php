@@ -1,14 +1,14 @@
 <?php
 /**
- * Plugin Name:       CSJ Programmation Jours d'unité
+ * Plugin Name:       CSJ Programmation
  * Plugin URI:        https://github.com/csj5691-glitch/wp-programmation
- * Description:       Gestion de la programmation dans une table MySQL : formulaire d'administration, formulaire par shortcode, widget et calcul automatique de l'heure de Paris.
- * Version:           1.4.0
+ * Description:       Gestion de la programmation dans une table MySQL : formulaire d'administration, formulaire par shortcode, widget, import facultatif de données locales et calcul automatique de l'heure de Paris.
+ * Version:           1.5.0
  * Requires at least: 5.8
  * Requires PHP:      7.4
  * Author:            csj5691-glitch
  * License:           GPL v2 or later
- * Text Domain:       csj-programmation-jours-unite
+ * Text Domain:       csj-programmation
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -17,8 +17,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 final class WP_Programmation {
 
-	const VERSION = '1.4.0';
-	const SLUG    = 'csj-programmation-jours-unite';
+	const VERSION = '1.5.0';
+	const SLUG    = 'csj-programmation';
 	const CAP     = 'manage_options';
 	const NONCE   = 'wp_programmation_nonce';
 	const ACTION  = 'wp_programmation_save';
@@ -226,8 +226,8 @@ final class WP_Programmation {
 				$done = $wpdb->delete( $table, array( 'id' => $id ), array( '%d' ) );
 				$notice = false !== $done ? 'deleted' : 'error';
 			}
-		} elseif ( 'import_ju' === $action ) {
-			$result = self::import_jours_unite();
+		} elseif ( 'import_data' === $action ) {
+			$result = self::import_data();
 			$notice = false !== $result ? 'imported' : 'error';
 			if ( is_array( $result ) ) {
 				$notice = 'imported_' . $result['inserted'] . '_' . $result['updated'];
@@ -313,15 +313,16 @@ final class WP_Programmation {
 	}
 
 	/**
-	 * Import the 100 Jours d'unité meetings into MySQL.
+	 * Import optional local event data into MySQL.
 	 *
-	 * Uses $wpdb, which reads DB_NAME / DB_USER / DB_PASSWORD / DB_HOST
-	 * provided by WordPress (no credentials stored in this plugin).
+	 * The data file is NOT shipped with the public plugin. When present,
+	 * it is read from the plugin folder. Uses $wpdb, which reads the DB_*
+	 * constants provided by WordPress (no credentials stored in the plugin).
 	 *
 	 * @return array|false
 	 */
-	private static function import_jours_unite() {
-		$file = plugin_dir_path( __FILE__ ) . 'jours-unite-data.php';
+	private static function import_data() {
+		$file = plugin_dir_path( __FILE__ ) . 'programmation-import-data.php';
 		if ( ! file_exists( $file ) ) {
 			return false;
 		}
@@ -402,12 +403,14 @@ final class WP_Programmation {
 			<h1>Programmation</h1>
 			<p>Les événements sont enregistrés dans la table MySQL <code><?php echo esc_html( self::table() ); ?></code>, visible dans phpMyAdmin.</p>
 
-			<form method="post" action="" class="wpprog-import">
-				<?php wp_nonce_field( self::ACTION, self::NONCE ); ?>
-				<input type="hidden" name="wp_programmation_action" value="import_ju" />
-				<?php submit_button( 'Importer les 100 réunions des Jours d’unité', 'secondary' ); ?>
-				<span class="description">Relançable sans doublon : les réunions déjà présentes sont mises à jour.</span>
-			</form>
+			<?php if ( file_exists( plugin_dir_path( __FILE__ ) . 'programmation-import-data.php' ) ) : ?>
+				<form method="post" action="" class="wpprog-import">
+					<?php wp_nonce_field( self::ACTION, self::NONCE ); ?>
+					<input type="hidden" name="wp_programmation_action" value="import_data" />
+					<?php submit_button( 'Importer les événements (fichier de données)', 'secondary' ); ?>
+					<span class="description">Relançable sans doublon : les événements déjà présents sont mis à jour.</span>
+				</form>
+			<?php endif; ?>
 
 			<h2><?php echo $edit ? 'Modifier l’événement' : 'Ajouter un événement'; ?></h2>
 			<form method="post" action="">

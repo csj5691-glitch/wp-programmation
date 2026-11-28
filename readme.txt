@@ -1,10 +1,10 @@
-=== CSJ Programmation Jours d'unité ===
+=== CSJ Programmation ===
 Contributors: csj5691-glitch
 Tags: events, calendar, schedule, shortcode, widget
 Requires at least: 5.8
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 1.4.0
+Stable tag: 1.5.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -32,14 +32,14 @@ Un widget « Programmation » est également disponible : table, événement en 
 
 * **Double fuseau horaire** : l'heure de l'Est et l'heure de Paris sont calculées automatiquement, y compris les changements d'heure d'été.
 * **Affichage conditionnel** : les shortcodes ne produisent aucun texte, ligne ou valeur inventée quand la base est vide ou qu'aucune réunion n'est en cours.
-* **Jeu de données reproductible** : le plugin contient les 100 réunions des Jours d'unité 2026-2027 et un bouton d'import relançable sans doublon.
+* **Import local facultatif** : si un fichier de données est déposé dans le dossier du plugin, un bouton d'import apparaît dans l'administration. Ce fichier n'est pas fourni avec le plugin.
 * **Trois points d'entrée** : administration, formulaire par code court et widget, tous trois alimentant la même table.
 
 == Installation ==
 
 1. Téléverser le ZIP via Extensions → Ajouter → Téléverser une extension.
 2. Activer le plugin.
-3. Ouvrir le menu « Programmation » pour saisir des événements ou importer les Jours d'unité.
+3. Ouvrir le menu « Programmation » pour saisir des événements.
 4. Ajouter `[programmation]` ou `[programmation_form]` dans une page, ou utiliser le widget.
 
 == FAQ ==
@@ -56,8 +56,8 @@ Dans la table MySQL `{préfixe}programmation_evenements`, visible dans phpMyAdmi
 = Faut-il créer un mot de passe MySQL ? =
 Non. Le plugin utilise les constantes fournies par WordPress via `$wpdb`.
 
-= Comment importer les Jours d'unité ? =
-Dans le menu « Programmation », cliquer sur « Importer les 100 réunions des Jours d'unité ». L'import peut être relancé sans créer de doublon.
+= Comment importer des événements en masse ? =
+Déposer un fichier `programmation-import-data.php` dans le dossier du plugin. Le bouton d'import apparaît alors dans le menu « Programmation ». L'import est relançable sans créer de doublon. Retirer le fichier après l'import.
 
 = Comment créer un shortcode ou un widget ? =
 Un shortcode s'enregistre avec `add_shortcode()` et sa fonction retourne une chaîne HTML. Un widget s'enregistre avec `widgets_init` et une classe étendant `WP_Widget` (`__construct`, `widget`, `form`, `update`). Voir `wp-programmation.php` et `class-widget.php`.
@@ -67,17 +67,18 @@ Les fichiers `assets/icon-128x128.png` et `assets/banner-772x250.png` sont fourn
 
 == Changelog ==
 
+= 1.5.0 =
+* Nom simplifié : `CSJ Programmation`. Aucune donnée d'événement n'est incluse dans le plugin public.
+* Import local facultatif via un fichier de données déposé dans le dossier du plugin, sans identifiant MySQL à saisir.
+
 = 1.4.0 =
-* Nom du plugin rendu distinctif (`CSJ Programmation Jours d'unité`) et auteur remplacé par le compte du dépôt.
-* Chargement du domaine de traduction et assainissement renforcé des champs de formulaire.
-* Retrait du script PDO autonome au profit de l'import via `$wpdb`.
+* Nom distinctif, domaine de traduction chargé et assainissement renforcé des champs de formulaire.
 
 = 1.3.0 =
 * Widget « Programmation » avec affichage table / en cours / formulaire et filtres.
-* Instructions détaillées pour créer un shortcode et un widget.
 
 = 1.2.0 =
-* Import des 100 réunions des Jours d'unité depuis l'administration, sans phpMyAdmin.
+* Ajout de la table MySQL et du bouton d'import via `$wpdb`.
 
 = 1.1.0 =
 * Shortcode `[programmation_form]` avec contrôle d'accès et anti-spam.
@@ -87,5 +88,5 @@ Les fichiers `assets/icon-128x128.png` et `assets/banner-772x250.png` sont fourn
 
 == Upgrade Notice ==
 
-= 1.4.0 =
-Version de soumission : nom distinctif, traduction chargée et security pass. Mise à jour recommandée.
+= 1.5.0 =
+Version publique générique : le nom devient « CSJ Programmation » et aucune donnée privée n'est embarquée. Mise à jour recommandée.
