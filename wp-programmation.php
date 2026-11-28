@@ -3,7 +3,7 @@
  * Plugin Name:       Programmation — Jours d'unité
  * Plugin URI:        https://na-yamaska.org/
  * Description:       Gestion de la programmation dans une table MySQL : formulaire d'administration, base vide à l'activation et shortcodes d'affichage.
- * Version:           1.2.0
+ * Version:           1.3.0
  * Requires at least: 5.8
  * Requires PHP:      7.4
  * Author:            Narcotiques Anonymes Yamaska
@@ -17,7 +17,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 final class WP_Programmation {
 
-	const VERSION = '1.2.0';
+	const VERSION = '1.3.0';
 	const SLUG    = 'wp-programmation';
 	const CAP     = 'manage_options';
 	const NONCE   = 'wp_programmation_nonce';
@@ -33,6 +33,7 @@ final class WP_Programmation {
 	public static function boot() {
 		register_activation_hook( __FILE__, array( __CLASS__, 'activate' ) );
 		add_action( 'init', array( __CLASS__, 'handle_front_submission' ) );
+		add_action( 'widgets_init', array( __CLASS__, 'register_widget' ) );
 		add_action( 'admin_menu', array( __CLASS__, 'admin_menu' ) );
 		add_action( 'admin_init', array( __CLASS__, 'handle_actions' ) );
 		add_action( 'admin_notices', array( __CLASS__, 'notices' ) );
@@ -155,6 +156,14 @@ final class WP_Programmation {
 			return false;
 		}
 		return checkdate( (int) $m[2], (int) $m[3], (int) $m[1] );
+	}
+
+	/**
+	 * Register the « Programmation » widget.
+	 */
+	public static function register_widget() {
+		require_once plugin_dir_path( __FILE__ ) . 'class-widget.php';
+		register_widget( 'WP_Programmation_Widget' );
 	}
 
 	/**

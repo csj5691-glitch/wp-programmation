@@ -16,6 +16,25 @@ Plugin WordPress autonome qui gère la programmation des réunions dans une **ta
 | `[programmation]` | Table complète des événements |
 | `[programmation_en_cours]` | Événement en cours (rien s'il n'y a rien) |
 
+### Utiliser un shortcode dans une page
+
+1. Ouvrir la page à modifier.
+2. En mode **Texte/Code** (ou dans un bloc **Shortcode** en éditeur par blocs), saisir par exemple :
+   ```
+   [programmation type="service"]
+   ```
+3. Publier / Mettre à jour.
+
+### Utiliser le widget
+
+1. Aller dans **Apparence → Widgets**.
+2. Glisser le widget **Programmation** dans la barre latérale (ou un autre emplacement de widget).
+3. Choisir l’affichage : table complète, événement en cours ou formulaire d’ajout.
+4. Facultatif : filtrer par type (`Normal` / `Service`) ou par jour, et définir l’accès au formulaire.
+5. Enregistrer.
+
+Le widget accepte les mêmes données que les shortcodes : la table, l’événement en cours et le formulaire.
+
 ### Formulaire
 
 ```
@@ -69,6 +88,26 @@ Deux méthodes sont fournies pour charger les 100 réunions (thématiques, types
 1. **Recommandé** : dans l’administration, ouvrir **Programmation** et cliquer sur **Importer les 100 réunions des Jours d’unité**. Le plugin utilise `$wpdb`, donc les constantes `DB_NAME`, `DB_USER`, `DB_PASSWORD` et `DB_HOST` déjà fournies par WordPress/Pressable. Aucun identifiant à saisir, et l’import est relançable sans doublon.
 2. **Alternative PDO** : `import-jours-unite-pdo.php` utilise directement ces mêmes constantes. À ouvrir une fois dans le navigateur alors que tu es connecté comme administrateur, puis à supprimer.
 3. **phpMyAdmin** : le fichier `jours-unite-import.sql` contient les mêmes données. Remplacer `wp_` par le préfixe réel si nécessaire.
+
+## Créer un nouveau shortcode ou un widget (développement)
+
+Dans WordPress, un shortcode s’enregistre avec `add_shortcode()` :
+
+```php
+add_shortcode( 'mon_code', array( 'Ma_Classe', 'rendre' ) );
+```
+
+La fonction de rendu reçoit les attributs et **retourne** une chaîne HTML (elle ne doit pas faire d’`echo` direct).
+
+Un widget s’enregistre avec `widgets_init` et une classe qui étend `WP_Widget` :
+
+```php
+add_action( 'widgets_init', function () {
+    register_widget( 'Mon_Widget' );
+} );
+```
+
+La classe doit définir `__construct()`, `widget()` (affichage), `form()` (réglages admin) et `update()` (sauvegarde). C’est exactement le modèle utilisé ici dans `wp-programmation.php` et `class-widget.php`.
 
 ## Licence
 
