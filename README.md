@@ -109,6 +109,10 @@ add_action( 'widgets_init', function () {
 
 La classe doit définir `__construct()`, `widget()` (affichage), `form()` (réglages admin) et `update()` (sauvegarde). C’est exactement le modèle utilisé ici dans `wp-programmation.php` et `class-widget.php`.
 
+## Visuels WordPress.org
+
+Le dossier `assets/` contient l’icône `icon-128x128.png` et la bannière `banner-772x250.png` générées à partir de l’image fournie. Voir `SUBMIT-WORDPRESS-ORG.md` pour la soumission.
+
 ## Licence
 
 GPL v2 ou ultérieure.

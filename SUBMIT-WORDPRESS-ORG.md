@@ -15,6 +15,13 @@ Je ne peux pas faire la soumission à ta place : elle exige un compte wordpress.
 2. Le formulaire de soumission : https://wordpress.org/plugins/developers/add/
 3. Une icône de plugin (PNG 128×128) et idéalement une bannière 772×250 et 1–3 captures d’écran.
 
+**Déjà générées à partir de ton image** (`C:\Users\cs-je\Downloads\wp-programmation.png`), dans le dossier `assets/` du dépôt :
+
+- `assets/icon-128x128.png` (128×128) — icône obligatoire.
+- `assets/banner-772x250.png` (772×250) — bannière suivie d’une version nette au centre.
+
+Les captures d’écran restent à faire depuis un vrai site WordPress (menu Programmation, formulaire, table). Elles sont facultatives pour la soumission.
+
 ## 3. Soumission
 
 Remplir le formulaire avec :

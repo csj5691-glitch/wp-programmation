@@ -59,6 +59,9 @@ Dans le menu « Programmation », cliquer sur « Importer les 100 réunions des 
 = Comment créer un shortcode ou un widget ? =
 Un shortcode s'enregistre avec `add_shortcode()` et sa fonction retourne une chaîne HTML. Un widget s'enregistre avec `widgets_init` et une classe étendant `WP_Widget` (`__construct`, `widget`, `form`, `update`). Voir `wp-programmation.php` et `class-widget.php`.
 
+= Où trouver les visuels du plugin ? =
+Les fichiers `assets/icon-128x128.png` et `assets/banner-772x250.png` sont fournis dans le dépôt source.
+
 == Changelog ==
 
 = 1.3.0 =
