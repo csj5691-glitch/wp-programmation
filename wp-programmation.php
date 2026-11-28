@@ -1,0 +1,736 @@
+<?php
+/**
+ * Plugin Name:       Programmation — Jours d'unité
+ * Plugin URI:        https://na-yamaska.org/
+ * Description:       Gestion de la programmation dans une table MySQL : formulaire d'administration, base vide à l'activation et shortcodes d'affichage.
+ * Version:           1.1.0
+ * Requires at least: 5.8
+ * Requires PHP:      7.4
+ * Author:            Narcotiques Anonymes Yamaska
+ * License:           GPL v2 or later
+ * Text Domain:       wp-programmation
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+final class WP_Programmation {
+
+	const VERSION = '1.1.0';
+	const SLUG    = 'wp-programmation';
+	const CAP     = 'manage_options';
+	const NONCE   = 'wp_programmation_nonce';
+	const ACTION  = 'wp_programmation_save';
+	const ZOOM    = 'https://zoom.us/j/2627121212';
+
+	/** @var string|null */
+	private static $table = null;
+
+	/**
+	 * Register hooks.
+	 */
+	public static function boot() {
+		register_activation_hook( __FILE__, array( __CLASS__, 'activate' ) );
+		add_action( 'init', array( __CLASS__, 'handle_front_submission' ) );
+		add_action( 'admin_menu', array( __CLASS__, 'admin_menu' ) );
+		add_action( 'admin_init', array( __CLASS__, 'handle_actions' ) );
+		add_action( 'admin_notices', array( __CLASS__, 'notices' ) );
+		add_action( 'admin_enqueue_scripts', array( __CLASS__, 'admin_enqueue' ) );
+		add_action( 'wp_enqueue_scripts', array( __CLASS__, 'front_enqueue' ) );
+		add_shortcode( 'programmation_form', array( __CLASS__, 'sc_form' ) );
+		add_shortcode( 'programmation', array( __CLASS__, 'sc_table' ) );
+		add_shortcode( 'programmation_en_cours', array( __CLASS__, 'sc_current' ) );
+	}
+
+	/**
+	 * @return string
+	 */
+	public static function table() {
+		global $wpdb;
+		if ( null === self::$table ) {
+			self::$table = $wpdb->prefix . 'programmation_evenements';
+		}
+		return self::$table;
+	}
+
+	/**
+	 * Create the (empty) MySQL table on activation.
+	 */
+	public static function activate() {
+		global $wpdb;
+		$table   = self::table();
+		$charset = $wpdb->get_charset_collate();
+
+		$sql = "CREATE TABLE {$table} (
+			id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+			reunion varchar(255) NOT NULL,
+			jour date NOT NULL,
+			heure_est varchar(20) NOT NULL,
+			heure_paris varchar(20) NOT NULL,
+			thematique text NULL,
+			type varchar(10) NOT NULL DEFAULT 'Normal',
+			salle varchar(255) NOT NULL DEFAULT 'Virtuel (Zoom)',
+			lien varchar(500) NOT NULL DEFAULT 'https://zoom.us/j/2627121212',
+			created_at datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+			PRIMARY KEY  (id),
+			KEY jour (jour),
+			KEY type (type)
+		) {$charset};";
+
+		require_once ABSPATH . 'wp-admin/includes/upgrade.php';
+		dbDelta( $sql );
+	}
+
+	/**
+	 * @return array
+	 */
+	private static function events() {
+		global $wpdb;
+		$table = self::table();
+		$rows  = $wpdb->get_results( "SELECT * FROM {$table} ORDER BY jour ASC, heure_est ASC, id ASC", ARRAY_A );
+		return is_array( $rows ) ? $rows : array();
+	}
+
+	/**
+	 * @param int $id
+	 * @return array|null
+	 */
+	private static function event( $id ) {
+		global $wpdb;
+		$table = self::table();
+		$row   = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$table} WHERE id = %d", $id ), ARRAY_A );
+		return is_array( $row ) ? $row : null;
+	}
+
+	/**
+	 * Accent-insensitive lowercase helper.
+	 *
+	 * @param string $s
+	 * @return string
+	 */
+	private static function norm( $s ) {
+		$s = function_exists( 'remove_accents' ) ? remove_accents( (string) $s ) : (string) $s;
+		$s = function_exists( 'mb_strtolower' ) ? mb_strtolower( $s, 'UTF-8' ) : strtolower( $s );
+		return trim( $s );
+	}
+
+	/**
+	 * Compute Paris times from an Eastern range.
+	 *
+	 * @param string $jour YYYY-MM-DD
+	 * @param string $start HH:MM
+	 * @param string $end HH:MM
+	 * @return string
+	 */
+	private static function paris_range( $jour, $start, $end ) {
+		try {
+			$est = new DateTimeZone( 'America/Toronto' );
+			$par = new DateTimeZone( 'Europe/Paris' );
+			$s   = new DateTimeImmutable( $jour . ' ' . $start . ':00', $est );
+			$e   = new DateTimeImmutable( $jour . ' ' . $end . ':00', $est );
+			if ( $e <= $s ) {
+				$e = $e->modify( '+1 day' );
+			}
+			return $s->setTimezone( $par )->format( 'H:i' ) . '–' . $e->setTimezone( $par )->format( 'H:i' );
+		} catch ( Exception $ex ) {
+			return '';
+		}
+	}
+
+	/**
+	 * @param string $v
+	 * @return bool
+	 */
+	private static function valid_time( $v ) {
+		return (bool) preg_match( '/^([01]\d|2[0-3]):[0-5]\d$/', (string) $v );
+	}
+
+	/**
+	 * @param string $v
+	 * @return bool
+	 */
+	private static function valid_date( $v ) {
+		if ( ! preg_match( '/^(\d{4})-(\d{2})-(\d{2})$/', (string) $v, $m ) ) {
+			return false;
+		}
+		return checkdate( (int) $m[2], (int) $m[3], (int) $m[1] );
+	}
+
+	/**
+	 * Register admin page.
+	 */
+	public static function admin_menu() {
+		add_menu_page(
+			'Programmation',
+			'Programmation',
+			self::CAP,
+			self::SLUG,
+			array( __CLASS__, 'admin_page' ),
+			'dashicons-calendar-alt',
+			30
+		);
+	}
+
+	/**
+	 * @param string $hook
+	 */
+	public static function admin_enqueue( $hook ) {
+		if ( false === strpos( (string) $hook, self::SLUG ) ) {
+			return;
+		}
+		wp_enqueue_style( 'wp-programmation-admin', plugins_url( 'css/programmation.css', __FILE__ ), array(), self::VERSION );
+	}
+
+	/**
+	 * Front-end assets.
+	 */
+	public static function front_enqueue() {
+		wp_enqueue_style( 'wp-programmation-front', plugins_url( 'css/programmation.css', __FILE__ ), array(), self::VERSION );
+	}
+
+	/**
+	 * Handle add / edit / delete.
+	 */
+	public static function handle_actions() {
+		if ( ! isset( $_POST['wp_programmation_action'] ) || ! current_user_can( self::CAP ) ) {
+			return;
+		}
+		check_admin_referer( self::ACTION, self::NONCE );
+
+		global $wpdb;
+		$table  = self::table();
+		$action = sanitize_key( $_POST['wp_programmation_action'] );
+		$notice = 'error';
+
+		if ( 'delete' === $action ) {
+			$id = isset( $_POST['id'] ) ? (int) $_POST['id'] : 0;
+			if ( $id > 0 ) {
+				$done = $wpdb->delete( $table, array( 'id' => $id ), array( '%d' ) );
+				$notice = false !== $done ? 'deleted' : 'error';
+			}
+		} else {
+			$reunion = isset( $_POST['reunion'] ) ? sanitize_text_field( wp_unslash( $_POST['reunion'] ) ) : '';
+			$jour    = isset( $_POST['jour'] ) ? sanitize_text_field( wp_unslash( $_POST['jour'] ) ) : '';
+			$start   = isset( $_POST['heure_debut'] ) ? sanitize_text_field( wp_unslash( $_POST['heure_debut'] ) ) : '';
+			$end     = isset( $_POST['heure_fin'] ) ? sanitize_text_field( wp_unslash( $_POST['heure_fin'] ) ) : '';
+
+			if ( '' !== $reunion && self::valid_date( $jour ) && self::valid_time( $start ) && self::valid_time( $end ) ) {
+				$type   = isset( $_POST['type'] ) && 'Service' === $_POST['type'] ? 'Service' : 'Normal';
+				$salle  = isset( $_POST['salle'] ) ? sanitize_text_field( wp_unslash( $_POST['salle'] ) ) : '';
+				$lien   = isset( $_POST['lien'] ) ? esc_url_raw( wp_unslash( $_POST['lien'] ) ) : '';
+				$themat = isset( $_POST['thematique'] ) ? sanitize_textarea_field( wp_unslash( $_POST['thematique'] ) ) : '';
+
+				if ( '' === $salle ) {
+					$salle = 'Virtuel (Zoom)';
+				}
+				if ( '' === $lien ) {
+					$lien = self::ZOOM;
+				}
+
+				$data = array(
+					'reunion'     => $reunion,
+					'jour'        => $jour,
+					'heure_est'   => $start . '–' . $end,
+					'heure_paris' => self::paris_range( $jour, $start, $end ),
+					'thematique'  => $themat,
+					'type'        => $type,
+					'salle'       => $salle,
+					'lien'        => $lien,
+				);
+				$formats = array_fill( 0, count( $data ), '%s' );
+				$id      = isset( $_POST['id'] ) ? (int) $_POST['id'] : 0;
+
+				if ( $id > 0 ) {
+					$done   = $wpdb->update( $table, $data, array( 'id' => $id ), $formats, array( '%d' ) );
+					$notice = false !== $done ? 'updated' : 'error';
+				} else {
+					$done   = $wpdb->insert( $table, $data, $formats );
+					$notice = false !== $done ? 'added' : 'error';
+				}
+			}
+		}
+
+		wp_safe_redirect( add_query_arg( 'wp_programmation_notice', $notice, admin_url( 'admin.php?page=' . self::SLUG ) ) );
+		exit;
+	}
+
+	/**
+	 * Admin notices.
+	 */
+	public static function notices() {
+		if ( ! isset( $_GET['wp_programmation_notice'] ) ) {
+			return;
+		}
+		$notice  = sanitize_key( $_GET['wp_programmation_notice'] );
+		$labels  = array(
+			'added'   => 'Événement ajouté.',
+			'updated' => 'Événement mis à jour.',
+			'deleted' => 'Événement supprimé.',
+			'error'   => 'Enregistrement impossible : vérifie les champs ou la table MySQL.',
+		);
+		if ( ! isset( $labels[ $notice ] ) ) {
+			return;
+		}
+		$class = 'error' === $notice ? 'notice-error' : 'notice-success';
+		echo '<div class="notice ' . esc_attr( $class ) . ' is-dismissible"><p>' . esc_html( $labels[ $notice ] ) . '</p></div>';
+	}
+
+	/**
+	 * Admin page.
+	 */
+	public static function admin_page() {
+		if ( ! current_user_can( self::CAP ) ) {
+			return;
+		}
+
+		$events = self::events();
+		$edit   = null;
+		if ( isset( $_GET['edit'] ) ) {
+			$edit = self::event( (int) $_GET['edit'] );
+		}
+
+		$v = function ( $key, $default = '' ) use ( $edit ) {
+			return esc_attr( $edit && isset( $edit[ $key ] ) ? $edit[ $key ] : $default );
+		};
+
+		$start = '';
+		$end   = '';
+		if ( $edit && isset( $edit['heure_est'] ) ) {
+			$parts = explode( '–', $edit['heure_est'] );
+			$start = isset( $parts[0] ) ? $parts[0] : '';
+			$end   = isset( $parts[1] ) ? $parts[1] : '';
+		}
+		?>
+		<div class="wrap wpprog-admin">
+			<h1>Programmation</h1>
+			<p>Les événements sont enregistrés dans la table MySQL <code><?php echo esc_html( self::table() ); ?></code>, visible dans phpMyAdmin.</p>
+
+			<h2><?php echo $edit ? 'Modifier l’événement' : 'Ajouter un événement'; ?></h2>
+			<form method="post" action="">
+				<?php wp_nonce_field( self::ACTION, self::NONCE ); ?>
+				<input type="hidden" name="wp_programmation_action" value="save" />
+				<?php if ( $edit ) : ?>
+					<input type="hidden" name="id" value="<?php echo (int) $edit['id']; ?>" />
+				<?php endif; ?>
+				<table class="form-table wpprog-form">
+					<tbody>
+						<tr>
+							<th scope="row"><label for="wpprog_reunion">Réunion</label></th>
+							<td><input type="text" id="wpprog_reunion" name="reunion" class="regular-text" required value="<?php echo $v( 'reunion' ); ?>" /></td>
+						</tr>
+						<tr>
+							<th scope="row"><label for="wpprog_jour">Jour</label></th>
+							<td><input type="date" id="wpprog_jour" name="jour" required value="<?php echo $v( 'jour' ); ?>" /></td>
+						</tr>
+						<tr>
+							<th scope="row">Heure de l’Est</th>
+							<td>
+								<input type="time" name="heure_debut" required value="<?php echo esc_attr( $start ); ?>" />
+								<span class="wpprog-sep">à</span>
+								<input type="time" name="heure_fin" required value="<?php echo esc_attr( $end ); ?>" />
+								<p class="description">L’heure de Paris est calculée automatiquement.</p>
+							</td>
+						</tr>
+						<tr>
+							<th scope="row"><label for="wpprog_thematique">Thématique</label></th>
+							<td><textarea id="wpprog_thematique" name="thematique" rows="3" class="large-text"><?php echo esc_textarea( $edit && isset( $edit['thematique'] ) ? $edit['thematique'] : '' ); ?></textarea></td>
+						</tr>
+						<tr>
+							<th scope="row"><label for="wpprog_type">Type</label></th>
+							<td>
+								<select id="wpprog_type" name="type">
+									<option value="Normal" <?php selected( 'Normal', $edit && isset( $edit['type'] ) ? $edit['type'] : 'Normal' ); ?>>Normal (réunion régulière)</option>
+									<option value="Service" <?php selected( 'Service', $edit && isset( $edit['type'] ) ? $edit['type'] : '' ); ?>>Service</option>
+								</select>
+							</td>
+						</tr>
+						<tr>
+							<th scope="row"><label for="wpprog_salle">Salle</label></th>
+							<td><input type="text" id="wpprog_salle" name="salle" class="regular-text" value="<?php echo $v( 'salle', 'Virtuel (Zoom)' ); ?>" /></td>
+						</tr>
+						<tr>
+							<th scope="row"><label for="wpprog_lien">Lien</label></th>
+							<td><input type="url" id="wpprog_lien" name="lien" class="regular-text" value="<?php echo $v( 'lien', self::ZOOM ); ?>" /></td>
+						</tr>
+					</tbody>
+				</table>
+				<?php submit_button( $edit ? 'Enregistrer les modifications' : 'Ajouter l’événement' ); ?>
+				<?php if ( $edit ) : ?>
+					<a class="button" href="<?php echo esc_url( admin_url( 'admin.php?page=' . self::SLUG ) ); ?>">Annuler</a>
+				<?php endif; ?>
+			</form>
+
+			<h2>Événements enregistrés <span class="count">(<?php echo count( $events ); ?>)</span></h2>
+			<?php if ( empty( $events ) ) : ?>
+				<p>Aucun événement pour le moment.</p>
+			<?php else : ?>
+				<table class="widefat striped wpprog-list">
+					<thead>
+						<tr>
+							<th>Réunion</th>
+							<th>Jour</th>
+							<th>Heure (Est)</th>
+							<th>Heure (Paris)</th>
+							<th>Thématique</th>
+							<th>Type</th>
+							<th>Salle</th>
+							<th>Lien</th>
+							<th>Actions</th>
+						</tr>
+					</thead>
+					<tbody>
+						<?php foreach ( $events as $e ) : ?>
+							<?php $id = (int) $e['id']; ?>
+							<tr>
+								<td><?php echo esc_html( $e['reunion'] ); ?></td>
+								<td><?php echo esc_html( $e['jour'] ); ?></td>
+								<td><?php echo esc_html( $e['heure_est'] ); ?></td>
+								<td><?php echo esc_html( $e['heure_paris'] ); ?></td>
+								<td><?php echo esc_html( $e['thematique'] ); ?></td>
+								<td><?php echo esc_html( $e['type'] ); ?></td>
+								<td><?php echo esc_html( $e['salle'] ); ?></td>
+								<td>
+									<?php if ( ! empty( $e['lien'] ) ) : ?>
+										<a href="<?php echo esc_url( $e['lien'] ); ?>" target="_blank" rel="noopener noreferrer">Ouvrir ↗</a>
+									<?php endif; ?>
+								</td>
+								<td>
+									<a href="<?php echo esc_url( add_query_arg( 'edit', $id, admin_url( 'admin.php?page=' . self::SLUG ) ) ); ?>">Modifier</a>
+									<form method="post" action="" class="wpprog-delete">
+										<?php wp_nonce_field( self::ACTION, self::NONCE ); ?>
+										<input type="hidden" name="wp_programmation_action" value="delete" />
+										<input type="hidden" name="id" value="<?php echo $id; ?>" />
+										<button type="submit" class="button-link delete" onclick="return confirm('Supprimer cet événement ?');">Supprimer</button>
+									</form>
+								</td>
+							</tr>
+						<?php endforeach; ?>
+					</tbody>
+				</table>
+			<?php endif; ?>
+		</div>
+		<?php
+	}
+
+	/**
+	 * Redirect after a front-end submission.
+	 *
+	 * @param string $notice
+	 */
+	private static function front_redirect( $notice ) {
+		$url = wp_get_referer();
+		if ( ! $url ) {
+			$url = home_url( '/' );
+		}
+		wp_safe_redirect( add_query_arg( 'programmation_notice', $notice, $url ) );
+		exit;
+	}
+
+	/**
+	 * Process the form displayed by [programmation_form].
+	 */
+	public static function handle_front_submission() {
+		if ( ! isset( $_POST['programmation_front_form'] ) ) {
+			return;
+		}
+
+		$nonce = isset( $_POST['programmation_front_nonce'] ) ? (string) $_POST['programmation_front_nonce'] : '';
+		if ( ! wp_verify_nonce( $nonce, 'programmation_front_save' ) ) {
+			self::front_redirect( 'error' );
+		}
+
+		$access = isset( $_POST['access'] ) ? sanitize_key( $_POST['access'] ) : 'admin';
+		if ( ! in_array( $access, array( 'admin', 'logged', 'public' ), true ) ) {
+			self::front_redirect( 'error' );
+		}
+		if ( 'admin' === $access && ! current_user_can( self::CAP ) ) {
+			self::front_redirect( 'error' );
+		}
+		if ( 'logged' === $access && ! is_user_logged_in() ) {
+			self::front_redirect( 'error' );
+		}
+		if ( ! empty( $_POST['programmation_website'] ) ) {
+			self::front_redirect( 'error' );
+		}
+
+		$reunion = isset( $_POST['reunion'] ) ? sanitize_text_field( wp_unslash( $_POST['reunion'] ) ) : '';
+		$jour    = isset( $_POST['jour'] ) ? sanitize_text_field( wp_unslash( $_POST['jour'] ) ) : '';
+		$start   = isset( $_POST['heure_debut'] ) ? sanitize_text_field( wp_unslash( $_POST['heure_debut'] ) ) : '';
+		$end     = isset( $_POST['heure_fin'] ) ? sanitize_text_field( wp_unslash( $_POST['heure_fin'] ) ) : '';
+
+		if ( '' === $reunion || ! self::valid_date( $jour ) || ! self::valid_time( $start ) || ! self::valid_time( $end ) ) {
+			self::front_redirect( 'error' );
+		}
+
+		global $wpdb;
+		$type   = isset( $_POST['type'] ) && 'Service' === $_POST['type'] ? 'Service' : 'Normal';
+		$salle  = isset( $_POST['salle'] ) ? sanitize_text_field( wp_unslash( $_POST['salle'] ) ) : '';
+		$lien   = isset( $_POST['lien'] ) ? esc_url_raw( wp_unslash( $_POST['lien'] ) ) : '';
+		$themat = isset( $_POST['thematique'] ) ? sanitize_textarea_field( wp_unslash( $_POST['thematique'] ) ) : '';
+
+		if ( '' === $salle ) {
+			$salle = 'Virtuel (Zoom)';
+		}
+		if ( '' === $lien ) {
+			$lien = self::ZOOM;
+		}
+
+		$data = array(
+			'reunion'     => $reunion,
+			'jour'        => $jour,
+			'heure_est'   => $start . '–' . $end,
+			'heure_paris' => self::paris_range( $jour, $start, $end ),
+			'thematique'  => $themat,
+			'type'        => $type,
+			'salle'       => $salle,
+			'lien'        => $lien,
+		);
+
+		$done = $wpdb->insert( self::table(), $data, array_fill( 0, count( $data ), '%s' ) );
+		self::front_redirect( false !== $done ? 'added' : 'error' );
+	}
+
+	/**
+	 * [programmation_form] — front-end form.
+	 *
+	 * Attributes:
+	 *   access="admin|logged|public"  who may submit (default: admin)
+	 *   title, button                 labels
+	 *
+	 * @param array|string $atts
+	 * @return string
+	 */
+	public static function sc_form( $atts ) {
+		$atts = shortcode_atts(
+			array(
+				'access' => 'admin',
+				'title'  => 'Ajouter un événement',
+				'button' => 'Ajouter l’événement',
+			),
+			is_array( $atts ) ? $atts : array(),
+			'programmation_form'
+		);
+
+		$access = in_array( $atts['access'], array( 'admin', 'logged', 'public' ), true ) ? $atts['access'] : 'admin';
+		if ( 'admin' === $access && ! current_user_can( self::CAP ) ) {
+			return '';
+		}
+		if ( 'logged' === $access && ! is_user_logged_in() ) {
+			return '';
+		}
+
+		$notice = isset( $_GET['programmation_notice'] ) ? sanitize_key( $_GET['programmation_notice'] ) : '';
+		$labels = array(
+			'added' => 'Événement ajouté.',
+			'error' => 'L’enregistrement a échoué. Vérifie les champs et réessaie.',
+		);
+
+		ob_start();
+		?>
+		<div class="wpprog-form-front">
+			<?php if ( ! empty( $notice ) && isset( $labels[ $notice ] ) ) : ?>
+				<p class="wpprog-form-front__notice wpprog-form-front__notice--<?php echo esc_attr( $notice ); ?>"><?php echo esc_html( $labels[ $notice ] ); ?></p>
+			<?php endif; ?>
+			<h3 class="wpprog-form-front__title"><?php echo esc_html( $atts['title'] ); ?></h3>
+			<form method="post" action="">
+				<?php wp_nonce_field( 'programmation_front_save', 'programmation_front_nonce' ); ?>
+				<input type="hidden" name="programmation_front_form" value="1" />
+				<input type="hidden" name="access" value="<?php echo esc_attr( $access ); ?>" />
+				<p class="wpprog-form-front__hp" aria-hidden="true">
+					<label>Site web <input type="text" name="programmation_website" value="" tabindex="-1" autocomplete="off" /></label>
+				</p>
+
+				<p>
+					<label for="wpprog_front_reunion">Réunion<br />
+					<input type="text" id="wpprog_front_reunion" name="reunion" class="regular-text" required value="" /></label>
+				</p>
+				<p>
+					<label for="wpprog_front_jour">Jour<br />
+					<input type="date" id="wpprog_front_jour" name="jour" required value="" /></label>
+				</p>
+				<p>
+					<span class="wpprog-form-front__label">Heure de l’Est</span><br />
+					<input type="time" name="heure_debut" required value="" />
+					<span class="wpprog-sep">à</span>
+					<input type="time" name="heure_fin" required value="" />
+					<br /><small>L’heure de Paris est calculée automatiquement.</small>
+				</p>
+				<p>
+					<label for="wpprog_front_thematique">Thématique<br />
+					<textarea id="wpprog_front_thematique" name="thematique" rows="3" class="large-text"></textarea></label>
+				</p>
+				<p>
+					<label for="wpprog_front_type">Type<br />
+					<select id="wpprog_front_type" name="type">
+						<option value="Normal">Normal (réunion régulière)</option>
+						<option value="Service">Service</option>
+					</select></label>
+				</p>
+				<p>
+					<label for="wpprog_front_salle">Salle<br />
+					<input type="text" id="wpprog_front_salle" name="salle" class="regular-text" value="Virtuel (Zoom)" /></label>
+				</p>
+				<p>
+					<label for="wpprog_front_lien">Lien<br />
+					<input type="url" id="wpprog_front_lien" name="lien" class="regular-text" value="<?php echo esc_attr( self::ZOOM ); ?>" /></label>
+				</p>
+				<p><input type="submit" class="button button-primary" value="<?php echo esc_attr( $atts['button'] ); ?>" /></p>
+			</form>
+		</div>
+		<?php
+		return ob_get_clean();
+	}
+
+	/**
+	 * @param array $atts
+	 * @return array
+	 */
+	private static function filter_events( $atts ) {
+		$events = self::events();
+
+		$type = self::norm( isset( $atts['type'] ) ? $atts['type'] : '' );
+		if ( 'service' === $type ) {
+			$events = array_values( array_filter( $events, function ( $e ) { return 'Service' === $e['type']; } ) );
+		} elseif ( in_array( $type, array( 'normal', 'reguliere' ), true ) ) {
+			$events = array_values( array_filter( $events, function ( $e ) { return 'Normal' === $e['type']; } ) );
+		}
+
+		$jour = trim( (string) ( isset( $atts['jour'] ) ? $atts['jour'] : '' ) );
+		if ( '' !== $jour ) {
+			$events = array_values( array_filter( $events, function ( $e ) use ( $jour ) { return 0 === strpos( $e['jour'], $jour ); } ) );
+		}
+
+		$reunion = self::norm( isset( $atts['reunion'] ) ? $atts['reunion'] : '' );
+		if ( '' !== $reunion ) {
+			$events = array_values( array_filter( $events, function ( $e ) use ( $reunion ) { return false !== strpos( self::norm( $e['reunion'] ), $reunion ); } ) );
+		}
+
+		return $events;
+	}
+
+	/**
+	 * [programmation] — full table; nothing when empty.
+	 *
+	 * @param array|string $atts
+	 * @return string
+	 */
+	public static function sc_table( $atts ) {
+		$atts   = shortcode_atts( array( 'type' => '', 'jour' => '', 'reunion' => '' ), is_array( $atts ) ? $atts : array(), 'programmation' );
+		$events = self::filter_events( $atts );
+		if ( empty( $events ) ) {
+			return '';
+		}
+
+		ob_start();
+		?>
+		<div class="wpprog-wrap">
+			<table class="wpprog-table">
+				<thead>
+					<tr>
+						<th>Réunion</th>
+						<th>Jour</th>
+						<th>Heure (Est)</th>
+						<th>Heure (Paris)</th>
+						<th>Thématique</th>
+						<th>Type</th>
+						<th>Salle</th>
+						<th>Lien</th>
+					</tr>
+				</thead>
+				<tbody>
+					<?php foreach ( $events as $e ) : ?>
+						<tr>
+							<td><?php echo esc_html( $e['reunion'] ); ?></td>
+							<td><?php echo esc_html( $e['jour'] ); ?></td>
+							<td><?php echo esc_html( $e['heure_est'] ); ?></td>
+							<td><?php echo esc_html( $e['heure_paris'] ); ?></td>
+							<td><?php echo esc_html( $e['thematique'] ); ?></td>
+							<td><span class="wpprog-type wpprog-type--<?php echo 'Service' === $e['type'] ? 'service' : 'normal'; ?>"><?php echo esc_html( $e['type'] ); ?></span></td>
+							<td><?php echo esc_html( $e['salle'] ); ?></td>
+							<td>
+								<?php if ( ! empty( $e['lien'] ) ) : ?>
+									<a href="<?php echo esc_url( $e['lien'] ); ?>" target="_blank" rel="noopener noreferrer">Zoom ↗</a>
+								<?php endif; ?>
+							</td>
+						</tr>
+					<?php endforeach; ?>
+				</tbody>
+			</table>
+		</div>
+		<?php
+		return ob_get_clean();
+	}
+
+	/**
+	 * [programmation_en_cours] — current event; nothing when empty.
+	 *
+	 * @return string
+	 */
+	public static function sc_current() {
+		$events = self::events();
+		if ( empty( $events ) ) {
+			return '';
+		}
+
+		try {
+			$est    = new DateTimeZone( 'America/Toronto' );
+			$par    = new DateTimeZone( 'Europe/Paris' );
+			$now    = new DateTimeImmutable( 'now', $est );
+			$today  = $now->format( 'Y-m-d' );
+			$before = $now->modify( '-1 day' )->format( 'Y-m-d' );
+			$hm     = $now->format( 'H:i' );
+		} catch ( Exception $ex ) {
+			return '';
+		}
+
+		$found = null;
+		foreach ( $events as $e ) {
+			$range = explode( '–', $e['heure_est'] );
+			if ( 2 !== count( $range ) ) {
+				continue;
+			}
+			$s    = $range[0];
+			$f    = $range[1];
+			$jour = $e['jour'];
+
+			if ( $jour === $today && ( ( $s <= $f && $hm >= $s && $hm < $f ) || ( $s > $f && ( $hm >= $s || $hm < $f ) ) ) ) {
+				$found = $e;
+				break;
+			}
+			if ( $jour === $before && $s > $f && $hm < $f ) {
+				$found = $e;
+				break;
+			}
+		}
+
+		if ( ! $found ) {
+			return '';
+		}
+
+		$par_now = $now->setTimezone( $par )->format( 'H:i' );
+
+		ob_start();
+		?>
+		<div class="wpprog-current">
+			<span class="wpprog-current__eyebrow">En ce moment</span>
+			<h3 class="wpprog-current__title"><?php echo esc_html( $found['reunion'] ); ?></h3>
+			<?php if ( ! empty( $found['thematique'] ) ) : ?>
+				<p class="wpprog-current__theme"><?php echo esc_html( $found['thematique'] ); ?></p>
+			<?php endif; ?>
+			<p class="wpprog-current__times">
+				<span>Heure de l’Est : <strong><?php echo esc_html( $now->format( 'H:i' ) ); ?></strong></span>
+				<span>Heure de Paris : <strong><?php echo esc_html( $par_now ); ?></strong></span>
+			</p>
+			<?php if ( ! empty( $found['lien'] ) ) : ?>
+				<p class="wpprog-current__link">
+					<a href="<?php echo esc_url( $found['lien'] ); ?>" target="_blank" rel="noopener noreferrer">Rejoindre la réunion ↗</a>
+				</p>
+			<?php endif; ?>
+		</div>
+		<?php
+		return ob_get_clean();
+	}
+}
+
+WP_Programmation::boot();
