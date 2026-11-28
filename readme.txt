@@ -1,62 +1,63 @@
 === Programmation — Jours d'unité ===
-Contributors: NA Yamaska
+Contributors: csj5691-glitch
+Tags: events, calendar, schedule, shortcode, widget
 Requires at least: 5.8
 Tested up to: 6.9
 Requires PHP: 7.4
 Stable tag: 1.3.0
 License: GPLv2 or later
+License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Gestion de la programmation des réunions dans une table MySQL, avec formulaire d'administration et shortcodes d'affichage.
+Gère la programmation des réunions dans une table MySQL, avec formulaire d'administration, formulaire par shortcode et widget.
 
 == Description ==
 
-Ce plugin crée une table MySQL vide à l'activation (`wp_programmation_evenements`, où `wp_` est le préfixe WordPress) et fournit une page « Programmation » dans l'administration pour ajouter, modifier et supprimer des événements.
+Ce plugin crée une table MySQL vide à l'activation (`{préfixe}programmation_evenements`) et fournit une page « Programmation » pour ajouter, modifier et supprimer des événements.
 
-Champs : réunion, jour, heure de début et de fin (Est), heure de Paris (calculée automatiquement), thématique, type (Normal ou Service), salle et lien. La table est directement visible et modifiable dans phpMyAdmin.
+Il fonctionne avec les constantes WordPress `DB_NAME`, `DB_USER`, `DB_PASSWORD` et `DB_HOST` : aucun identifiant de base de données n'est stocké dans le plugin.
 
-Toutes les heures de Paris sont calculées avec les fuseaux `America/Toronto` et `Europe/Paris` (heures d'été incluses).
+Champs : réunion, jour, heure de début et de fin (Est), heure de Paris (calculée automatiquement), thématique, type (Normal ou Service), salle et lien.
 
-== Utilisation ==
+Shortcodes :
 
-* Page admin : « Programmation » (réservé aux administrateurs).
-* Shortcode : `[programmation_form]` — formulaire d'ajout directement dans une page.
-* Widget : « Programmation » — table, événement en cours ou formulaire dans une colonne.
-* Shortcode : `[programmation]` — table complète.
-* Shortcode : `[programmation_en_cours]` — événement en cours, rien si aucun.
-* Les shortcodes ne renvoient rien quand la base est vide.
+* `[programmation_form]` — formulaire d'ajout dans une page.
+* `[programmation]` — table complète des événements.
+* `[programmation_en_cours]` — événement en cours (ne renvoie rien s'il n'y a rien).
 
-Filtres de `[programmation]` : `type="service"` ou `type="normal"`, `jour="2026-12-24"` (ou `jour="2026-12"`), `reunion="souper"`. Combinaisons possibles.
+Attributs de `[programmation_form]` : `access="admin"` (défaut), `access="logged"`, `access="public"`, `title`, `button`.
 
-Attributs de `[programmation_form]` :
-* `access="admin"` (défaut) : réservé aux administrateurs.
-* `access="logged"` : utilisateurs connectés.
-* `access="public"` : tout le monde (avec un champ piège anti-spam).
-* `title="..."` et `button="..."` pour personnaliser les libellés.
+Filtres de `[programmation]` : `type="service"`, `type="normal"`, `jour="2026-12-24"`, `jour="2026-12"`, `reunion="souper"`.
 
-Exemple : `[programmation_form access="logged" title="Proposer une réunion" button="Envoyer"]`
+Un widget « Programmation » est également disponible : table, événement en cours ou formulaire, avec filtres facultatifs.
 
-== Créer un shortcode ou un widget ==
-
-Pour insérer un shortcode dans une page : ouvrir la page, passer en mode Texte/Code (ou utiliser un bloc Shortcode), saisir le code court, puis publier.
-
-Pour ajouter le widget : Apparence → Widgets, glisser « Programmation » dans la barre latérale, choisir l'affichage (table, événement en cours ou formulaire), puis enregistrer.
-
-Côté développement, un shortcode s'enregistre avec `add_shortcode( 'nom', $callback )` et retourne une chaîne HTML. Un widget s'enregistre avec `widgets_init` et une classe étendant `WP_Widget` avec les méthodes `__construct`, `widget`, `form` et `update`. Voir `wp-programmation.php` et `class-widget.php`.
+Le plugin contient les 100 réunions des Jours d'unité 2026-2027 et un bouton d'import relançable sans doublon.
 
 == Installation ==
 
-1. Téléverser `wp-programmation.zip` dans Extensions → Ajouter → Téléverser une extension.
-2. Activer le plugin : la table MySQL est créée vide.
-3. Ouvrir le menu « Programmation » pour saisir les événements.
-4. Ajouter `[programmation]` dans une page pour afficher la programmation.
+1. Téléverser `wp-programmation.zip` via Extensions → Ajouter → Téléverser une extension.
+2. Activer le plugin.
+3. Ouvrir le menu « Programmation » pour saisir des événements ou importer les Jours d'unité.
+4. Ajouter `[programmation]` ou `[programmation_form]` dans une page, ou utiliser le widget.
 
-== Base de données ==
+== FAQ ==
 
-Table : `{préfixe}programmation_evenements`
+= Comment ajouter le formulaire dans une page ? =
+Ouvrir la page, passer en mode Texte/Code (ou utiliser un bloc Shortcode), saisir `[programmation_form]`, puis publier.
 
-Colonnes : `id`, `reunion`, `jour`, `heure_est`, `heure_paris`, `thematique`, `type`, `salle`, `lien`, `created_at`.
+= Comment ajouter le widget ? =
+Apparence → Widgets, glisser « Programmation » dans la barre latérale, choisir l'affichage et enregistrer.
 
-La désactivation conserve les données. La suppression du plugin supprime la table (fichier `uninstall.php`).
+= Où sont les données ? =
+Dans la table MySQL `{préfixe}programmation_evenements`, visible dans phpMyAdmin. La désactivation conserve les données ; la suppression du plugin supprime la table.
+
+= Faut-il créer un mot de passe MySQL ? =
+Non. Le plugin utilise les constantes fournies par WordPress/Pressable via `$wpdb`.
+
+= Comment importer les Jours d'unité ? =
+Dans le menu « Programmation », cliquer sur « Importer les 100 réunions des Jours d'unité ». L'import peut être relancé sans créer de doublon.
+
+= Comment créer un shortcode ou un widget ? =
+Un shortcode s'enregistre avec `add_shortcode()` et sa fonction retourne une chaîne HTML. Un widget s'enregistre avec `widgets_init` et une classe étendant `WP_Widget` (`__construct`, `widget`, `form`, `update`). Voir `wp-programmation.php` et `class-widget.php`.
 
 == Changelog ==
 
@@ -65,7 +66,7 @@ La désactivation conserve les données. La suppression du plugin supprime la ta
 * Instructions détaillées pour créer un shortcode et un widget.
 
 = 1.2.0 =
-* Import des 100 réunions des Jours d'unité depuis l'administration, sans phpMyAdmin ni identifiants à saisir.
+* Import des 100 réunions des Jours d'unité depuis l'administration, sans phpMyAdmin.
 * Script PDO facultatif utilisant les constantes DB_* de WordPress/Pressable.
 
 = 1.1.0 =
@@ -73,3 +74,8 @@ La désactivation conserve les données. La suppression du plugin supprime la ta
 
 = 1.0.0 =
 * Version initiale : table MySQL vide, formulaire admin, shortcodes.
+
+== Upgrade Notice ==
+
+= 1.3.0 =
+Ajoute le widget « Programmation ». Mise à jour recommandée.
