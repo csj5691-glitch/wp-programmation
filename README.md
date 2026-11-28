@@ -62,6 +62,10 @@ Table : `wp_programmation_evenements` (remplacer `wp_` par le préfixe réel du 
 
 La désactivation conserve les données. La suppression du plugin supprime la table via `uninstall.php`.
 
+## Import des Jours d'unité 2026-2027
+
+Le fichier `jours-unite-import.sql` contient les 100 réunions (thématiques, types, salles et lien Zoom). À importer dans phpMyAdmin sur la base WordPress, après activation du plugin. Remplacer `wp_` par le préfixe réel si nécessaire.
+
 ## Licence
 
 GPL v2 ou ultérieure.
