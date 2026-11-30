@@ -6,7 +6,7 @@
  * Version:           1.5.0
  * Requires at least: 5.8
  * Requires PHP:      7.4
- * Author:            csj5691-glitch
+ * Author:            Klodd65
  * License:           GPL v2 or later
  * Text Domain:       csj-programmation
  */

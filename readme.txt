@@ -1,5 +1,5 @@
 === CSJ Programmation ===
-Contributors: csj5691-glitch
+Contributors: Klodd65
 Tags: events, calendar, schedule, shortcode, widget
 Requires at least: 5.8
 Tested up to: 6.9
