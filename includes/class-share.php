@@ -294,6 +294,9 @@ final class WP_Programmation_Share {
 	public static function build_ics( $event ) {
 		$title = html_entity_decode( isset( $event['reunion'] ) ? $event['reunion'] : '', ENT_QUOTES, 'UTF-8' );
 		$date  = isset( $event['jour'] ) ? (string) $event['jour'] : '';
+		$end_date = isset( $event['jour_fin'] ) && preg_match( '/^\d{4}-\d{2}-\d{2}$/', (string) $event['jour_fin'] )
+			? (string) $event['jour_fin']
+			: $date;
 		$range = explode( '–', isset( $event['heure_est'] ) ? (string) $event['heure_est'] : '' );
 		$tz    = new DateTimeZone( 'America/Toronto' );
 
@@ -302,7 +305,7 @@ final class WP_Programmation_Share {
 		if ( preg_match( '/^\d{4}-\d{2}-\d{2}$/', $date ) && 2 === count( $range ) ) {
 			try {
 				$s = new DateTimeImmutable( $date . ' ' . trim( $range[0] ), $tz );
-				$e = new DateTimeImmutable( $date . ' ' . trim( $range[1] ), $tz );
+				$e = new DateTimeImmutable( $end_date . ' ' . trim( $range[1] ), $tz );
 				if ( $e <= $s ) {
 					$e = $e->modify( '+1 day' );
 				}

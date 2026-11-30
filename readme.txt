@@ -4,7 +4,7 @@ Tags: events, calendar, schedule, shortcode, widget
 Requires at least: 5.8
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.8.1
+Stable tag: 1.9.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -14,7 +14,7 @@ Manage meeting schedules in a MySQL table with an admin form, shortcodes and a w
 
 This plugin creates an empty MySQL table on activation (`{prefix}programmation_evenements`) and adds a **Programmation** admin page to add, edit and delete events. It uses the WordPress `DB_NAME`, `DB_USER`, `DB_PASSWORD` and `DB_HOST` constants through `$wpdb`: no database credentials are stored in the plugin.
 
-Fields: meeting name, date, start and end time (Eastern), Paris time (calculated automatically with `America/Toronto` and `Europe/Paris`), topic, type (Normal or Service), room and link.
+Fields: meeting name, start date and time, end date and time (Eastern), Paris time (calculated automatically with `America/Toronto` and `Europe/Paris`), topic, type (Normal or Service), room and link. An event may end on a different day.
 
 Shortcodes:
 
@@ -78,6 +78,10 @@ Directory images such as the icon and banner are not part of the plugin ZIP. The
 
 == Changelog ==
 
+= 1.9.0 =
+* The admin form and `[programmation_form]` now have explicit start date/time and end date/time fields. Events can span multiple days.
+* Existing events keep their dates and times; a nullable end-date column is added automatically and the current-event check, local time conversion and `.ics` export use it.
+
 = 1.8.1 =
 * Security: the front-end form no longer trusts a submitted access level. The allowed level is bound to the server-generated nonce, then checked again with the matching capability or login requirement.
 * Removed directory icon and banner images from the plugin ZIP; they are uploaded separately to the WordPress.org SVN `assets` directory.
@@ -114,6 +118,9 @@ Directory images such as the icon and banner are not part of the plugin ZIP. The
 * Initial release: empty MySQL table, admin form, shortcodes.
 
 == Upgrade Notice ==
+
+= 1.9.0 =
+The forms now include separate start and end dates/times. Existing events are preserved and upgraded automatically. Update recommended.
 
 = 1.8.1 =
 Security fix for the front-end form and removal of directory images from the plugin ZIP. Update recommended.

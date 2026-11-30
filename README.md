@@ -4,7 +4,8 @@ Plugin WordPress autonome qui gère la programmation des réunions dans une **ta
 
 - Crée une table vide `{préfixe}programmation_evenements` à l'activation.
 - Page d'administration **Programmation** : ajout, modification et suppression d'événements.
-- Formulaire front-end via `[programmation_form]`.
+- Formulaire front-end via `[programmation_form]`, avec date/heure de début et date/heure de fin.
+- Un événement peut se terminer un autre jour.
 - Calcul automatique de l'heure de Paris à partir de l'heure de l'Est.
 - Données visibles et modifiables dans phpMyAdmin.
 - Import local facultatif : aucun événement n'est fourni avec le plugin.
@@ -41,6 +42,11 @@ Cocher **Partage** dans la page d’administration **Programmation** pour ajoute
 
 ### Formulaire
 
+Le formulaire (admin et shortcode) demande deux blocs :
+
+- **Début** : date + heure de l'Est ;
+- **Fin** : date + heure de l'Est (peut être un autre jour).
+
 ```
 [programmation_form]
 ```
@@ -69,7 +75,7 @@ Exemple :
 
 ## Champs
 
-`réunion`, `jour`, `heure_est`, `heure_paris`, `thématique`, `type` (Normal / Service), `salle`, `lien`, `created_at`.
+`réunion`, `jour` (date de début), `jour_fin` (date de fin), `heure_est` (plage `HH:MM–HH:MM`), `heure_paris`, `thématique`, `type` (Normal / Service), `salle`, `lien`, `created_at`.
 
 Toutes les heures de Paris sont calculées avec `America/Toronto` et `Europe/Paris`.
 
