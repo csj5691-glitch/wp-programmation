@@ -32,7 +32,7 @@
 .wpprog-table {
 	border-collapse: collapse;
 	width: 100%;
-	min-width: 1000px;
+	min-width: 1140px;
 	font-size: 13px;
 	color: #1c2b28;
 }
@@ -53,6 +53,12 @@
 
 .wpprog-table tbody tr:nth-child(even) {
 	background: #f4f8f7;
+}
+
+.wpprog-visitor-time,
+.wpprog-visitor-now {
+	font-weight: 700;
+	white-space: nowrap;
 }
 
 .wpprog-type {

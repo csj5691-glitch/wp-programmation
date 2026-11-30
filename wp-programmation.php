@@ -3,7 +3,7 @@
  * Plugin Name:       CSJ Programmation
  * Plugin URI:        https://github.com/csj5691-glitch/wp-programmation
  * Description:       Gestion de la programmation dans une table MySQL : formulaire d'administration, formulaire par shortcode, widget, import facultatif de données locales et calcul automatique de l'heure de Paris.
- * Version:           1.5.1
+ * Version:           1.6.0
  * Requires at least: 5.8
  * Requires PHP:      7.4
  * Author:            Klodd65
@@ -17,7 +17,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 final class WP_Programmation {
 
-	const VERSION = '1.5.1';
+	const VERSION = '1.6.0';
 	const SLUG    = 'csj-programmation';
 	const CAP     = 'manage_options';
 	const NONCE   = 'wp_programmation_nonce';
@@ -141,6 +141,44 @@ final class WP_Programmation {
 	}
 
 	/**
+	 * Convert an Eastern wall-clock range into two UTC instants.
+	 *
+	 * The browser then converts those instants into the visitor's own
+	 * timezone with the native Intl API (no external service, no IP lookup).
+	 *
+	 * @param string $jour YYYY-MM-DD
+	 * @param string $range HH:MM–HH:MM
+	 * @return array [start ISO-8601 UTC, end ISO-8601 UTC]
+	 */
+	private static function utc_range( $jour, $range ) {
+		$parts = explode( '–', (string) $range );
+		if ( 2 !== count( $parts ) ) {
+			return array( '', '' );
+		}
+		$start = trim( $parts[0] );
+		$end   = trim( $parts[1] );
+		if ( ! self::valid_date( $jour ) || ! self::valid_time( $start ) || ! self::valid_time( $end ) ) {
+			return array( '', '' );
+		}
+
+		try {
+			$est = new DateTimeZone( 'America/Toronto' );
+			$utc = new DateTimeZone( 'UTC' );
+			$s   = new DateTimeImmutable( $jour . ' ' . $start . ':00', $est );
+			$e   = new DateTimeImmutable( $jour . ' ' . $end . ':00', $est );
+			if ( $e <= $s ) {
+				$e = $e->modify( '+1 day' );
+			}
+			return array(
+				$s->setTimezone( $utc )->format( 'Y-m-d\TH:i:s\Z' ),
+				$e->setTimezone( $utc )->format( 'Y-m-d\TH:i:s\Z' ),
+			);
+		} catch ( Exception $ex ) {
+			return array( '', '' );
+		}
+	}
+
+	/**
 	 * @param string $v
 	 * @return bool
 	 */
@@ -197,6 +235,7 @@ final class WP_Programmation {
 	 */
 	public static function front_enqueue() {
 		wp_enqueue_style( 'wp-programmation-front', plugins_url( 'css/programmation.css', __FILE__ ), array(), self::VERSION );
+		wp_enqueue_script( 'wp-programmation-front', plugins_url( 'js/programmation.js', __FILE__ ), array(), self::VERSION, true );
 	}
 
 	/**
@@ -733,6 +772,7 @@ final class WP_Programmation {
 						<th>Jour</th>
 						<th>Heure (Est)</th>
 						<th>Heure (Paris)</th>
+						<th>Votre heure</th>
 						<th>Thématique</th>
 						<th>Type</th>
 						<th>Salle</th>
@@ -741,11 +781,13 @@ final class WP_Programmation {
 				</thead>
 				<tbody>
 					<?php foreach ( $events as $e ) : ?>
+						<?php $utc = self::utc_range( $e['jour'], $e['heure_est'] ); ?>
 						<tr>
 							<td><?php echo esc_html( $e['reunion'] ); ?></td>
 							<td><?php echo esc_html( $e['jour'] ); ?></td>
 							<td><?php echo esc_html( $e['heure_est'] ); ?></td>
 							<td><?php echo esc_html( $e['heure_paris'] ); ?></td>
+							<td class="wpprog-visitor-time" data-wpprog-start="<?php echo esc_attr( $utc[0] ); ?>" data-wpprog-end="<?php echo esc_attr( $utc[1] ); ?>"></td>
 							<td><?php echo esc_html( $e['thematique'] ); ?></td>
 							<td><span class="wpprog-type wpprog-type--<?php echo 'Service' === $e['type'] ? 'service' : 'normal'; ?>"><?php echo esc_html( $e['type'] ); ?></span></td>
 							<td><?php echo esc_html( $e['salle'] ); ?></td>
@@ -822,6 +864,7 @@ final class WP_Programmation {
 			<p class="wpprog-current__times">
 				<span>Heure de l’Est : <strong><?php echo esc_html( $now->format( 'H:i' ) ); ?></strong></span>
 				<span>Heure de Paris : <strong><?php echo esc_html( $par_now ); ?></strong></span>
+				<span>Votre heure : <strong class="wpprog-visitor-now"></strong></span>
 			</p>
 			<?php if ( ! empty( $found['lien'] ) ) : ?>
 				<p class="wpprog-current__link">

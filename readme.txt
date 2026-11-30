@@ -4,7 +4,7 @@ Tags: events, calendar, schedule, shortcode, widget
 Requires at least: 5.8
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.5.1
+Stable tag: 1.6.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -28,9 +28,11 @@ Shortcodes:
 
 A **Programmation** widget is also available: table, current event or form, with optional filters.
 
+Each event also gets a **Votre heure** (your time) value: the browser converts the event instants into the reader's own timezone with the native `Intl` API. No IP lookup, no external service, no data sent anywhere. If JavaScript is disabled, the Eastern and Paris columns remain readable.
+
 = What makes this plugin different =
 
-* **Dual time zones**: Eastern and Paris times are calculated automatically, including daylight saving changes.
+* **Three time zones at a glance**: Eastern, Paris and the reader's own local time, all calculated automatically, including daylight saving changes.
 * **Conditional display**: shortcodes produce no text, row or invented value when the database is empty or no meeting is in progress.
 * **Optional local import**: if a data file is placed in the plugin folder, an import button appears in the admin. The file is not shipped with the plugin.
 * **Three entry points**: admin page, shortcode form and widget, all feeding the same table.
@@ -67,6 +69,9 @@ A shortcode is registered with `add_shortcode()` and its callback returns an HTM
 
 == Changelog ==
 
+= 1.6.0 =
+* Added the reader's local time: the table and the current-event block now show "Votre heure", converted in the browser with `Intl` (works for Vancouver, Paris, Toronto, or any timezone).
+
 = 1.5.1 =
 * Plugin Check fixes: escaped output, sanitized nonce input and removed the discouraged `load_plugin_textdomain()` call.
 
@@ -90,6 +95,9 @@ A shortcode is registered with `add_shortcode()` and its callback returns an HTM
 * Initial release: empty MySQL table, admin form, shortcodes.
 
 == Upgrade Notice ==
+
+= 1.6.0 =
+Events are now displayed in the visitor's own timezone in addition to Eastern and Paris. Update recommended.
 
 = 1.5.1 =
 Plugin Check compatibility fixes. Update recommended.
