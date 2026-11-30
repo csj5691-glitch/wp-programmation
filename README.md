@@ -27,6 +27,10 @@ Contrairement à un calendrier d'événements générique, ce plugin affiche sys
 2. En mode **Texte/Code** (ou dans un bloc **Shortcode**), saisir par exemple `[programmation type="service"]`.
 3. Publier / Mettre à jour.
 
+### Partage (1.7.0)
+
+Cocher **Partage** dans la page d’administration **Programmation** pour ajouter des boutons sur chaque événement et sous la table : copier le lien, Facebook, X, e-mail et fichier calendrier `.ics`. Aucun appel réseau sortant, aucune table supplémentaire — un seul réglage dans `wp_options`, supprimé à la désinstallation.
+
 ### Utiliser le widget
 
 1. Aller dans **Apparence → Widgets**.

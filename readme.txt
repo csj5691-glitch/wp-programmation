@@ -4,7 +4,7 @@ Tags: events, calendar, schedule, shortcode, widget
 Requires at least: 5.8
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.6.0
+Stable tag: 1.8.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -28,11 +28,14 @@ Shortcodes:
 
 A **Programmation** widget is also available: table, current event or form, with optional filters.
 
-Each event also gets a **Votre heure** (your time) value: the browser converts the event instants into the reader's own timezone with the native `Intl` API. No IP lookup, no external service, no data sent anywhere. If JavaScript is disabled, the Eastern and Paris columns remain readable.
+An optional **sharing** setting adds buttons to copy the link, post to Facebook or X, send by e-mail, or download a calendar file (`.ics`) for each event. Buttons appear in the table, in the current-event block and under the whole schedule. Nothing is sent to an external service: the buttons are plain links. No extra database table is used; a single setting is stored in `wp_options`.
+
+Each event also gets a **Votre heure** (your time) value. The browser detects the reader's timezone with the native `Intl` API and stores only its IANA name (for example `America/Vancouver`) in a first-party cookie. When that cookie is available, the cell shows the local time with its abbreviation (for example `17:00 PST` instead of `20:00 EST`). When cookies are refused, JavaScript is disabled or the timezone is unknown, the cell keeps the **Eastern time** instead. No IP lookup, no external service, no data sent anywhere. The Eastern and Paris columns always remain readable.
 
 = What makes this plugin different =
 
 * **Three time zones at a glance**: Eastern, Paris and the reader's own local time, all calculated automatically, including daylight saving changes.
+* **Privacy-friendly fallback**: local time is used only when the visitor's browser can store a one-year, first-party timezone cookie; otherwise the universal time stays Eastern.
 * **Conditional display**: shortcodes produce no text, row or invented value when the database is empty or no meeting is in progress.
 * **Optional local import**: if a data file is placed in the plugin folder, an import button appears in the admin. The file is not shipped with the plugin.
 * **Three entry points**: admin page, shortcode form and widget, all feeding the same table.
@@ -48,6 +51,12 @@ Each event also gets a **Votre heure** (your time) value: the browser converts t
 
 = How do I add the form to a page? =
 Open the page, switch to Text/Code mode (or use a Shortcode block), enter `[programmation_form]`, then publish.
+
+= How is the local time chosen? =
+The browser reads its own timezone with `Intl` and saves it in a first-party cookie named `wpprog_tz` (one year, `SameSite=Lax`). The cookie contains only a timezone name. If the cookie cannot be stored, the plugin displays Eastern time for that event instead. Nothing is sent to a server and no geolocation is used.
+
+= How do I enable the share buttons? =
+Open the Programmation admin page and check **Partage**, then save. The buttons are added to `[programmation]`, `[programmation_en_cours]` and the widget.
 
 = How do I add the widget? =
 Appearance → Widgets, drag **Programmation** into a sidebar, choose the display and save.
@@ -68,6 +77,12 @@ A shortcode is registered with `add_shortcode()` and its callback returns an HTM
 `assets/icon-128x128.png` and `assets/banner-772x250.png` are provided in the source repository.
 
 == Changelog ==
+
+= 1.8.0 =
+* "Votre heure" now falls back to Eastern time when the visitor's timezone cookie is unavailable, and shows the local time with its zone abbreviation (for example `PST`) when the cookie is stored. Detection stays automatic and uses only the browser's native `Intl` API.
+
+= 1.7.0 =
+* Added optional share buttons for each event and for the whole table: copy link, Facebook, X, e-mail and `.ics` calendar download. Enabled from the Programmation admin page. No external request and no additional database table.
 
 = 1.6.0 =
 * Added the reader's local time: the table and the current-event block now show "Votre heure", converted in the browser with `Intl` (works for Vancouver, Paris, Toronto, or any timezone).
@@ -95,6 +110,9 @@ A shortcode is registered with `add_shortcode()` and its callback returns an HTM
 * Initial release: empty MySQL table, admin form, shortcodes.
 
 == Upgrade Notice ==
+
+= 1.8.0 =
+Visitors without a timezone cookie now see Eastern time instead of an empty "Votre heure" cell. Update recommended.
 
 = 1.6.0 =
 Events are now displayed in the visitor's own timezone in addition to Eastern and Paris. Update recommended.

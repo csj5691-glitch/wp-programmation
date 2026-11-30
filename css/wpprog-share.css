@@ -1,0 +1,58 @@
+.wpprog-share {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+	margin: 1.2em 0;
+	font-size: 13px;
+}
+
+.wpprog-share__label {
+	font-weight: 700;
+	color: #1c2b28;
+}
+
+.wpprog-share__buttons {
+	display: inline-flex;
+	flex-wrap: wrap;
+	gap: 6px;
+}
+
+.wpprog-share__btn {
+	display: inline-block;
+	border: 1px solid #d6e5e1;
+	background: #f4f8f7;
+	color: #145449;
+	border-radius: 999px;
+	padding: 4px 10px;
+	font-size: 12px;
+	font-weight: 700;
+	line-height: 1.5;
+	text-decoration: none;
+	white-space: nowrap;
+	cursor: pointer;
+}
+
+.wpprog-share__btn:hover,
+.wpprog-share__btn:focus {
+	background: #1b6b5c;
+	border-color: #1b6b5c;
+	color: #fff;
+}
+
+.wpprog-table .wpprog-share {
+	margin: 0;
+}
+
+.wpprog-table .wpprog-share__label {
+	display: none;
+}
+
+.wpprog-share--planning {
+	padding-top: 8px;
+	border-top: 1px solid #d6e5e1;
+}
+
+.wpprog-share--current {
+	margin: 12px 0 0;
+}

@@ -3,7 +3,7 @@
  * Plugin Name:       CSJ Programmation
  * Plugin URI:        https://github.com/csj5691-glitch/wp-programmation
  * Description:       Gestion de la programmation dans une table MySQL : formulaire d'administration, formulaire par shortcode, widget, import facultatif de données locales et calcul automatique de l'heure de Paris.
- * Version:           1.6.0
+ * Version:           1.8.0
  * Requires at least: 5.8
  * Requires PHP:      7.4
  * Author:            Klodd65
@@ -15,14 +15,17 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+require_once __DIR__ . '/includes/class-share.php';
+
 final class WP_Programmation {
 
-	const VERSION = '1.6.0';
-	const SLUG    = 'csj-programmation';
-	const CAP     = 'manage_options';
-	const NONCE   = 'wp_programmation_nonce';
-	const ACTION  = 'wp_programmation_save';
-	const ZOOM    = 'https://zoom.us/j/2627121212';
+	const VERSION   = '1.8.0';
+	const SLUG      = 'csj-programmation';
+	const CAP       = 'manage_options';
+	const NONCE     = 'wp_programmation_nonce';
+	const ACTION    = 'wp_programmation_save';
+	const ZOOM      = 'https://zoom.us/j/2627121212';
+	const TZ_COOKIE = 'wpprog_tz';
 
 	/** @var string|null */
 	private static $table = null;
@@ -43,6 +46,7 @@ final class WP_Programmation {
 		add_shortcode( 'programmation_form', array( __CLASS__, 'sc_form' ) );
 		add_shortcode( 'programmation', array( __CLASS__, 'sc_table' ) );
 		add_shortcode( 'programmation_en_cours', array( __CLASS__, 'sc_current' ) );
+		WP_Programmation_Share::init();
 	}
 
 	/**
@@ -98,7 +102,7 @@ final class WP_Programmation {
 	 * @param int $id
 	 * @return array|null
 	 */
-	private static function event( $id ) {
+	public static function event( $id ) {
 		global $wpdb;
 		$table = self::table();
 		$row   = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$table} WHERE id = %d", $id ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Custom table name comes from $wpdb->prefix; by design.
@@ -173,6 +177,59 @@ final class WP_Programmation {
 				$s->setTimezone( $utc )->format( 'Y-m-d\TH:i:s\Z' ),
 				$e->setTimezone( $utc )->format( 'Y-m-d\TH:i:s\Z' ),
 			);
+		} catch ( Exception $ex ) {
+			return array( '', '' );
+		}
+	}
+
+	/**
+	 * Read the visitor timezone from the first-party cookie written by the
+	 * browser. Only valid IANA identifiers are accepted. No IP lookup, no
+	 * external service: the cookie contains nothing but the timezone name.
+	 *
+	 * @return string Timezone identifier, or an empty string.
+	 */
+	public static function visitor_timezone() {
+		if ( empty( $_COOKIE[ self::TZ_COOKIE ] ) ) {
+			return '';
+		}
+
+		$tzid = sanitize_text_field( wp_unslash( $_COOKIE[ self::TZ_COOKIE ] ) );
+		if ( '' === $tzid || strlen( $tzid ) > 64 || ! preg_match( '#^[A-Za-z0-9_/+:-]+$#', $tzid ) ) {
+			return '';
+		}
+
+		try {
+			new DateTimeZone( $tzid );
+			return $tzid;
+		} catch ( Exception $ex ) {
+			return '';
+		}
+	}
+
+	/**
+	 * Format an Eastern range in the visitor timezone.
+	 *
+	 * Used server-side when the cookie is already present, so the first paint
+	 * is correct. JavaScript performs the same conversion when the cookie is
+	 * being created for the first time.
+	 *
+	 * @param string $jour  YYYY-MM-DD
+	 * @param string $range HH:MM–HH:MM
+	 * @param string $tzid  Valid IANA timezone.
+	 * @return array [start H:i, end H:i]
+	 */
+	private static function visitor_range( $jour, $range, $tzid ) {
+		$utc = self::utc_range( $jour, $range );
+		if ( '' === $utc[0] || '' === $utc[1] ) {
+			return array( '', '' );
+		}
+
+		try {
+			$tz = new DateTimeZone( $tzid );
+			$s  = ( new DateTimeImmutable( $utc[0] ) )->setTimezone( $tz );
+			$e  = ( new DateTimeImmutable( $utc[1] ) )->setTimezone( $tz );
+			return array( $s->format( 'H:i' ), $e->format( 'H:i' ) );
 		} catch ( Exception $ex ) {
 			return array( '', '' );
 		}
@@ -547,6 +604,8 @@ final class WP_Programmation {
 					</tbody>
 				</table>
 			<?php endif; ?>
+
+			<?php WP_Programmation_Share::admin_field(); ?>
 		</div>
 		<?php
 	}
@@ -762,6 +821,9 @@ final class WP_Programmation {
 			return '';
 		}
 
+		$share_enabled = WP_Programmation_Share::is_enabled();
+		$tzid          = self::visitor_timezone();
+
 		ob_start();
 		?>
 		<div class="wpprog-wrap">
@@ -772,22 +834,29 @@ final class WP_Programmation {
 						<th>Jour</th>
 						<th>Heure (Est)</th>
 						<th>Heure (Paris)</th>
-						<th>Votre heure</th>
+						<th title="<?php echo esc_attr__( 'Heure de l’Est si le fuseau du visiteur est inconnu.', 'csj-programmation' ); ?>">Votre heure</th>
 						<th>Thématique</th>
 						<th>Type</th>
 						<th>Salle</th>
 						<th>Lien</th>
+						<?php if ( $share_enabled ) : ?>
+							<th>Partager</th>
+						<?php endif; ?>
 					</tr>
 				</thead>
 				<tbody>
 					<?php foreach ( $events as $e ) : ?>
-						<?php $utc = self::utc_range( $e['jour'], $e['heure_est'] ); ?>
-						<tr>
+						<?php
+						$utc   = self::utc_range( $e['jour'], $e['heure_est'] );
+						$local = '' === $tzid ? array( '', '' ) : self::visitor_range( $e['jour'], $e['heure_est'], $tzid );
+						$shown = '' !== $local[0] ? $local[0] . '–' . $local[1] : $e['heure_est'];
+						?>
+						<tr id="wpprog-event-<?php echo esc_attr( (int) $e['id'] ); ?>">
 							<td><?php echo esc_html( $e['reunion'] ); ?></td>
 							<td><?php echo esc_html( $e['jour'] ); ?></td>
 							<td><?php echo esc_html( $e['heure_est'] ); ?></td>
 							<td><?php echo esc_html( $e['heure_paris'] ); ?></td>
-							<td class="wpprog-visitor-time" data-wpprog-start="<?php echo esc_attr( $utc[0] ); ?>" data-wpprog-end="<?php echo esc_attr( $utc[1] ); ?>"></td>
+							<td class="wpprog-visitor-time" data-wpprog-start="<?php echo esc_attr( $utc[0] ); ?>" data-wpprog-end="<?php echo esc_attr( $utc[1] ); ?>" data-wpprog-tz="<?php echo esc_attr( $tzid ); ?>"><?php echo esc_html( $shown ); ?></td>
 							<td><?php echo esc_html( $e['thematique'] ); ?></td>
 							<td><span class="wpprog-type wpprog-type--<?php echo 'Service' === $e['type'] ? 'service' : 'normal'; ?>"><?php echo esc_html( $e['type'] ); ?></span></td>
 							<td><?php echo esc_html( $e['salle'] ); ?></td>
@@ -796,10 +865,16 @@ final class WP_Programmation {
 									<a href="<?php echo esc_url( $e['lien'] ); ?>" target="_blank" rel="noopener noreferrer">Zoom ↗</a>
 								<?php endif; ?>
 							</td>
+							<?php if ( $share_enabled ) : ?>
+								<td><?php echo WP_Programmation_Share::row_actions( $e['id'], $e['reunion'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Trusted markup; all values escaped in the share class. ?></td>
+							<?php endif; ?>
 						</tr>
 					<?php endforeach; ?>
 				</tbody>
 			</table>
+			<?php if ( $share_enabled ) : ?>
+				<?php echo WP_Programmation_Share::planning_actions(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Trusted markup; all values escaped in the share class. ?>
+			<?php endif; ?>
 		</div>
 		<?php
 		return ob_get_clean();
@@ -852,6 +927,16 @@ final class WP_Programmation {
 		}
 
 		$par_now = $now->setTimezone( $par )->format( 'H:i' );
+		$tzid    = self::visitor_timezone();
+
+		$visitor_now = $now->format( 'H:i' );
+		if ( '' !== $tzid ) {
+			try {
+				$visitor_now = $now->setTimezone( new DateTimeZone( $tzid ) )->format( 'H:i' );
+			} catch ( Exception $ex ) {
+				$visitor_now = $now->format( 'H:i' );
+			}
+		}
 
 		ob_start();
 		?>
@@ -864,12 +949,15 @@ final class WP_Programmation {
 			<p class="wpprog-current__times">
 				<span>Heure de l’Est : <strong><?php echo esc_html( $now->format( 'H:i' ) ); ?></strong></span>
 				<span>Heure de Paris : <strong><?php echo esc_html( $par_now ); ?></strong></span>
-				<span>Votre heure : <strong class="wpprog-visitor-now"></strong></span>
+				<span title="<?php echo esc_attr__( 'Heure de l’Est si le fuseau du visiteur est inconnu.', 'csj-programmation' ); ?>">Votre heure : <strong class="wpprog-visitor-now" data-wpprog-tz="<?php echo esc_attr( $tzid ); ?>"><?php echo esc_html( $visitor_now ); ?></strong></span>
 			</p>
 			<?php if ( ! empty( $found['lien'] ) ) : ?>
 				<p class="wpprog-current__link">
 					<a href="<?php echo esc_url( $found['lien'] ); ?>" target="_blank" rel="noopener noreferrer">Rejoindre la réunion ↗</a>
 				</p>
+			<?php endif; ?>
+			<?php if ( WP_Programmation_Share::is_enabled() ) : ?>
+				<?php echo WP_Programmation_Share::current_actions( $found ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Trusted markup; all values escaped in the share class. ?>
 			<?php endif; ?>
 		</div>
 		<?php
