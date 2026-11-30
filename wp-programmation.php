@@ -902,7 +902,8 @@ final class WP_Programmation {
 	 * @return string
 	 */
 	public static function sc_table( $atts ) {
-		$atts   = shortcode_atts( array( 'type' => '', 'jour' => '', 'reunion' => '' ), is_array( $atts ) ? $atts : array(), 'programmation' );
+		$atts   = shortcode_atts( array( 'type' => '', 'jour' => '', 'reunion' => '', 'show_visitor_time' => '1' ), is_array( $atts ) ? $atts : array(), 'programmation' );
+		$show_visitor = ! empty( $atts['show_visitor_time'] ) && '0' !== (string) $atts['show_visitor_time'];
 		$events = self::filter_events( $atts );
 		if ( empty( $events ) ) {
 			return '';
@@ -921,7 +922,9 @@ final class WP_Programmation {
 						<th>Jour</th>
 						<th>Heure (Est)</th>
 						<th>Heure (Paris)</th>
+						<?php if ( $show_visitor ) : ?>
 						<th title="<?php echo esc_attr__( 'Heure de l’Est si le fuseau du visiteur est inconnu.', 'csj-programmation' ); ?>">Votre heure</th>
+						<?php endif; ?>
 						<th>Thématique</th>
 						<th>Type</th>
 						<th>Salle</th>
@@ -944,7 +947,9 @@ final class WP_Programmation {
 							<td><?php echo esc_html( self::day_label( $e ) ); ?></td>
 							<td><?php echo esc_html( $e['heure_est'] ); ?></td>
 							<td><?php echo esc_html( $e['heure_paris'] ); ?></td>
+							<?php if ( $show_visitor ) : ?>
 							<td class="wpprog-visitor-time" data-wpprog-start="<?php echo esc_attr( $utc[0] ); ?>" data-wpprog-end="<?php echo esc_attr( $utc[1] ); ?>" data-wpprog-tz="<?php echo esc_attr( $tzid ); ?>"><?php echo esc_html( $shown ); ?></td>
+							<?php endif; ?>
 							<td><?php echo esc_html( $e['thematique'] ); ?></td>
 							<td><span class="wpprog-type wpprog-type--<?php echo 'Service' === $e['type'] ? 'service' : 'normal'; ?>"><?php echo esc_html( $e['type'] ); ?></span></td>
 							<td><?php echo esc_html( $e['salle'] ); ?></td>
@@ -973,8 +978,10 @@ final class WP_Programmation {
 	 *
 	 * @return string
 	 */
-	public static function sc_current() {
-		$events = self::events();
+	public static function sc_current( $atts = array() ) {
+		$atts          = shortcode_atts( array( 'show_visitor_time' => '1' ), is_array( $atts ) ? $atts : array(), 'programmation_en_cours' );
+		$show_visitor  = ! empty( $atts['show_visitor_time'] ) && '0' !== (string) $atts['show_visitor_time' ];
+		$events        = self::events();
 		if ( empty( $events ) ) {
 			return '';
 		}
@@ -1039,7 +1046,9 @@ final class WP_Programmation {
 			<p class="wpprog-current__times">
 				<span>Heure de l’Est : <strong><?php echo esc_html( $now->format( 'H:i' ) ); ?></strong></span>
 				<span>Heure de Paris : <strong><?php echo esc_html( $par_now ); ?></strong></span>
-				<span title="<?php echo esc_attr__( 'Heure de l’Est si le fuseau du visiteur est inconnu.', 'csj-programmation' ); ?>">Votre heure : <strong class="wpprog-visitor-now" data-wpprog-tz="<?php echo esc_attr( $tzid ); ?>"><?php echo esc_html( $visitor_now ); ?></strong></span>
+				<?php if ( $show_visitor ) : ?>
+			<span title="<?php echo esc_attr__( 'Heure de l’Est si le fuseau du visiteur est inconnu.', 'csj-programmation' ); ?>">Votre heure : <strong class="wpprog-visitor-now" data-wpprog-tz="<?php echo esc_attr( $tzid ); ?>"><?php echo esc_html( $visitor_now ); ?></strong></span>
+			<?php endif; ?>
 			</p>
 			<?php if ( ! empty( $found['lien'] ) ) : ?>
 				<p class="wpprog-current__link">

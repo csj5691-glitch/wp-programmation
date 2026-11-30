@@ -44,9 +44,9 @@ final class WP_Programmation_Widget extends WP_Widget {
 				)
 			);
 		} elseif ( 'current' === $display ) {
-			echo WP_Programmation::sc_current(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Trusted shortcode output; already escaped in the shortcode method.
+			echo WP_Programmation::sc_current( array( 'show_visitor_time' => '0' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Trusted shortcode output; already escaped in the shortcode method.
 		} else {
-			$atts = array();
+			$atts = array( 'show_visitor_time' => '0' );
 			if ( ! empty( $instance['type'] ) ) {
 				$atts['type'] = $instance['type'];
 			}
