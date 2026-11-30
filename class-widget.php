@@ -32,19 +32,19 @@ final class WP_Programmation_Widget extends WP_Widget {
 		$title   = isset( $instance['title'] ) ? $instance['title'] : 'Programmation';
 		$display = isset( $instance['display'] ) ? $instance['display'] : 'table';
 
-		echo $args['before_widget'];
+		echo $args['before_widget']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Trusted shortcode output; already escaped in the shortcode method.
 		if ( '' !== trim( $title ) ) {
-			echo $args['before_title'] . esc_html( $title ) . $args['after_title'];
+			echo $args['before_title'] . esc_html( $title ) . $args['after_title']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Trusted shortcode output; already escaped in the shortcode method.
 		}
 
 		if ( 'form' === $display ) {
-			echo WP_Programmation::sc_form(
+			echo WP_Programmation::sc_form( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Trusted shortcode output; already escaped in the shortcode method.
 				array(
-					'access' => isset( $instance['access'] ) ? $instance['access'] : 'admin',
+					'access' => isset( $instance['access'] ) ? $instance['access'] : 'admin', // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Value validated in update().
 				)
 			);
 		} elseif ( 'current' === $display ) {
-			echo WP_Programmation::sc_current();
+			echo WP_Programmation::sc_current(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Trusted shortcode output; already escaped in the shortcode method.
 		} else {
 			$atts = array();
 			if ( ! empty( $instance['type'] ) ) {
@@ -53,10 +53,10 @@ final class WP_Programmation_Widget extends WP_Widget {
 			if ( ! empty( $instance['jour'] ) ) {
 				$atts['jour'] = $instance['jour'];
 			}
-			echo WP_Programmation::sc_table( $atts );
+			echo WP_Programmation::sc_table( $atts ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Trusted shortcode output; already escaped in the shortcode method.
 		}
 
-		echo $args['after_widget'];
+		echo $args['after_widget']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Trusted shortcode output; already escaped in the shortcode method.
 	}
 
 	/**

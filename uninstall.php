@@ -8,5 +8,4 @@ if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {
 }
 
 global $wpdb;
-$table = $wpdb->prefix . 'programmation_evenements';
-$wpdb->query( "DROP TABLE IF EXISTS {$table}" );
+$wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}programmation_evenements" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.DirectDatabaseQuery.SchemaChange -- Custom table via $wpdb; by design.

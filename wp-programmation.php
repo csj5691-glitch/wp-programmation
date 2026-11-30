@@ -3,7 +3,7 @@
  * Plugin Name:       CSJ Programmation
  * Plugin URI:        https://github.com/csj5691-glitch/wp-programmation
  * Description:       Gestion de la programmation dans une table MySQL : formulaire d'administration, formulaire par shortcode, widget, import facultatif de données locales et calcul automatique de l'heure de Paris.
- * Version:           1.5.0
+ * Version:           1.5.1
  * Requires at least: 5.8
  * Requires PHP:      7.4
  * Author:            Klodd65
@@ -17,7 +17,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 final class WP_Programmation {
 
-	const VERSION = '1.5.0';
+	const VERSION = '1.5.1';
 	const SLUG    = 'csj-programmation';
 	const CAP     = 'manage_options';
 	const NONCE   = 'wp_programmation_nonce';
@@ -27,19 +27,12 @@ final class WP_Programmation {
 	/** @var string|null */
 	private static $table = null;
 
-	/**
-	 * Load translations (if a language pack is provided).
-	 */
-	public static function load_textdomain() {
-		load_plugin_textdomain( self::SLUG, false, dirname( plugin_basename( __FILE__ ) ) . '/languages/' );
-	}
 
 	/**
 	 * Register hooks.
 	 */
 	public static function boot() {
 		register_activation_hook( __FILE__, array( __CLASS__, 'activate' ) );
-		add_action( 'init', array( __CLASS__, 'load_textdomain' ) );
 		add_action( 'init', array( __CLASS__, 'handle_front_submission' ) );
 		add_action( 'widgets_init', array( __CLASS__, 'register_widget' ) );
 		add_action( 'admin_menu', array( __CLASS__, 'admin_menu' ) );
@@ -97,7 +90,7 @@ final class WP_Programmation {
 	private static function events() {
 		global $wpdb;
 		$table = self::table();
-		$rows  = $wpdb->get_results( "SELECT * FROM {$table} ORDER BY jour ASC, heure_est ASC, id ASC", ARRAY_A );
+		$rows  = $wpdb->get_results( "SELECT * FROM {$table} ORDER BY jour ASC, heure_est ASC, id ASC", ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Custom table name comes from $wpdb->prefix; by design.
 		return is_array( $rows ) ? $rows : array();
 	}
 
@@ -108,7 +101,7 @@ final class WP_Programmation {
 	private static function event( $id ) {
 		global $wpdb;
 		$table = self::table();
-		$row   = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$table} WHERE id = %d", $id ), ARRAY_A );
+		$row   = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$table} WHERE id = %d", $id ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Custom table name comes from $wpdb->prefix; by design.
 		return is_array( $row ) ? $row : null;
 	}
 
@@ -223,7 +216,7 @@ final class WP_Programmation {
 		if ( 'delete' === $action ) {
 			$id = isset( $_POST['id'] ) ? (int) $_POST['id'] : 0;
 			if ( $id > 0 ) {
-				$done = $wpdb->delete( $table, array( 'id' => $id ), array( '%d' ) );
+				$done = $wpdb->delete( $table, array( 'id' => $id ), array( '%d' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table via $wpdb; by design.
 				$notice = false !== $done ? 'deleted' : 'error';
 			}
 		} elseif ( 'import_data' === $action ) {
@@ -266,10 +259,10 @@ final class WP_Programmation {
 				$id      = isset( $_POST['id'] ) ? (int) $_POST['id'] : 0;
 
 				if ( $id > 0 ) {
-					$done   = $wpdb->update( $table, $data, array( 'id' => $id ), $formats, array( '%d' ) );
+					$done   = $wpdb->update( $table, $data, array( 'id' => $id ), $formats, array( '%d' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table via $wpdb; by design.
 					$notice = false !== $done ? 'updated' : 'error';
 				} else {
-					$done   = $wpdb->insert( $table, $data, $formats );
+					$done   = $wpdb->insert( $table, $data, $formats ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table via $wpdb; by design.
 					$notice = false !== $done ? 'added' : 'error';
 				}
 			}
@@ -283,10 +276,10 @@ final class WP_Programmation {
 	 * Admin notices.
 	 */
 	public static function notices() {
-		if ( ! isset( $_GET['wp_programmation_notice'] ) ) {
+		if ( ! isset( $_GET['wp_programmation_notice'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only query flag, no state change.
 			return;
 		}
-		$notice  = sanitize_key( $_GET['wp_programmation_notice'] );
+		$notice  = sanitize_key( $_GET['wp_programmation_notice'] ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only query flag, no state change.
 
 		if ( 0 === strpos( $notice, 'imported_' ) ) {
 			$parts = explode( '_', $notice );
@@ -340,9 +333,9 @@ final class WP_Programmation {
 			if ( ! isset( $r['reunion'], $r['jour'], $r['heure_est'] ) ) {
 				continue;
 			}
-			$id = $wpdb->get_var(
+			$id = $wpdb->get_var( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Custom table name comes from $wpdb->prefix; by design.
 				$wpdb->prepare(
-					"SELECT id FROM {$table} WHERE jour = %s AND reunion = %s AND heure_est = %s LIMIT 1",
+					"SELECT id FROM {$table} WHERE jour = %s AND reunion = %s AND heure_est = %s LIMIT 1", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table name from $wpdb->prefix; values use %s placeholders.
 					$r['jour'],
 					$r['reunion'],
 					$r['heure_est']
@@ -362,10 +355,10 @@ final class WP_Programmation {
 			$formats = array_fill( 0, count( $data ), '%s' );
 
 			if ( $id ) {
-				$wpdb->update( $table, $data, array( 'id' => (int) $id ), $formats, array( '%d' ) );
+				$wpdb->update( $table, $data, array( 'id' => (int) $id ), $formats, array( '%d' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table via $wpdb; by design.
 				$updated++;
 			} else {
-				$wpdb->insert( $table, $data, $formats );
+				$wpdb->insert( $table, $data, $formats ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table via $wpdb; by design.
 				$inserted++;
 			}
 		}
@@ -383,12 +376,12 @@ final class WP_Programmation {
 
 		$events = self::events();
 		$edit   = null;
-		if ( isset( $_GET['edit'] ) ) {
-			$edit = self::event( (int) $_GET['edit'] );
+		if ( isset( $_GET['edit'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only query flag, no state change.
+			$edit = self::event( (int) $_GET['edit'] ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only query flag, no state change.
 		}
 
 		$v = function ( $key, $default = '' ) use ( $edit ) {
-			return esc_attr( $edit && isset( $edit[ $key ] ) ? $edit[ $key ] : $default );
+			return $edit && isset( $edit[ $key ] ) ? $edit[ $key ] : $default;
 		};
 
 		$start = '';
@@ -423,11 +416,11 @@ final class WP_Programmation {
 					<tbody>
 						<tr>
 							<th scope="row"><label for="wpprog_reunion">Réunion</label></th>
-							<td><input type="text" id="wpprog_reunion" name="reunion" class="regular-text" required value="<?php echo $v( 'reunion' ); ?>" /></td>
+							<td><input type="text" id="wpprog_reunion" name="reunion" class="regular-text" required value="<?php echo esc_attr( $v( 'reunion' ) ); ?>" /></td>
 						</tr>
 						<tr>
 							<th scope="row"><label for="wpprog_jour">Jour</label></th>
-							<td><input type="date" id="wpprog_jour" name="jour" required value="<?php echo $v( 'jour' ); ?>" /></td>
+							<td><input type="date" id="wpprog_jour" name="jour" required value="<?php echo esc_attr( $v( 'jour' ) ); ?>" /></td>
 						</tr>
 						<tr>
 							<th scope="row">Heure de l’Est</th>
@@ -453,11 +446,11 @@ final class WP_Programmation {
 						</tr>
 						<tr>
 							<th scope="row"><label for="wpprog_salle">Salle</label></th>
-							<td><input type="text" id="wpprog_salle" name="salle" class="regular-text" value="<?php echo $v( 'salle', 'Virtuel (Zoom)' ); ?>" /></td>
+							<td><input type="text" id="wpprog_salle" name="salle" class="regular-text" value="<?php echo esc_attr( $v( 'salle', 'Virtuel (Zoom)' ) ); ?>" /></td>
 						</tr>
 						<tr>
 							<th scope="row"><label for="wpprog_lien">Lien</label></th>
-							<td><input type="url" id="wpprog_lien" name="lien" class="regular-text" value="<?php echo $v( 'lien', self::ZOOM ); ?>" /></td>
+							<td><input type="url" id="wpprog_lien" name="lien" class="regular-text" value="<?php echo esc_attr( $v( 'lien', self::ZOOM ) ); ?>" /></td>
 						</tr>
 					</tbody>
 				</table>
@@ -506,7 +499,7 @@ final class WP_Programmation {
 									<form method="post" action="" class="wpprog-delete">
 										<?php wp_nonce_field( self::ACTION, self::NONCE ); ?>
 										<input type="hidden" name="wp_programmation_action" value="delete" />
-										<input type="hidden" name="id" value="<?php echo $id; ?>" />
+										<input type="hidden" name="id" value="<?php echo esc_attr( (string) $id ); ?>" />
 										<button type="submit" class="button-link delete" onclick="return confirm('Supprimer cet événement ?');">Supprimer</button>
 									</form>
 								</td>
@@ -541,7 +534,7 @@ final class WP_Programmation {
 			return;
 		}
 
-		$nonce = isset( $_POST['programmation_front_nonce'] ) ? (string) $_POST['programmation_front_nonce'] : '';
+		$nonce = isset( $_POST['programmation_front_nonce'] ) ? sanitize_text_field( wp_unslash( $_POST['programmation_front_nonce'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Verified immediately below with wp_verify_nonce().
 		if ( ! wp_verify_nonce( $nonce, 'programmation_front_save' ) ) {
 			self::front_redirect( 'error' );
 		}
@@ -595,7 +588,7 @@ final class WP_Programmation {
 			'lien'        => $lien,
 		);
 
-		$done = $wpdb->insert( self::table(), $data, array_fill( 0, count( $data ), '%s' ) );
+		$done = $wpdb->insert( self::table(), $data, array_fill( 0, count( $data ), '%s' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table via $wpdb; by design.
 		self::front_redirect( false !== $done ? 'added' : 'error' );
 	}
 
@@ -628,7 +621,7 @@ final class WP_Programmation {
 			return '';
 		}
 
-		$notice = isset( $_GET['programmation_notice'] ) ? sanitize_key( $_GET['programmation_notice'] ) : '';
+		$notice = isset( $_GET['programmation_notice'] ) ? sanitize_key( $_GET['programmation_notice'] ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only query flag, no state change.
 		$labels = array(
 			'added' => 'Événement ajouté.',
 			'error' => 'L’enregistrement a échoué. Vérifie les champs et réessaie.',

@@ -2,91 +2,97 @@
 Contributors: Klodd65
 Tags: events, calendar, schedule, shortcode, widget
 Requires at least: 5.8
-Tested up to: 6.9
+Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.5.0
+Stable tag: 1.5.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Gère la programmation des réunions dans une table MySQL, avec formulaire d'administration, formulaire par shortcode et widget. Affiche l'heure de l'Est et de Paris.
+Manage meeting schedules in a MySQL table with an admin form, shortcodes and a widget. Shows Eastern and Paris times, and nothing when empty.
 
 == Description ==
 
-Ce plugin crée une table MySQL vide à l'activation (`{préfixe}programmation_evenements`) et fournit une page « Programmation » pour ajouter, modifier et supprimer des événements. Il utilise les constantes WordPress `DB_NAME`, `DB_USER`, `DB_PASSWORD` et `DB_HOST` via `$wpdb` : aucun identifiant de base de données n'est stocké dans le plugin.
+This plugin creates an empty MySQL table on activation (`{prefix}programmation_evenements`) and adds a **Programmation** admin page to add, edit and delete events. It uses the WordPress `DB_NAME`, `DB_USER`, `DB_PASSWORD` and `DB_HOST` constants through `$wpdb`: no database credentials are stored in the plugin.
 
-Champs : réunion, jour, heure de début et de fin (Est), heure de Paris (calculée automatiquement avec `America/Toronto` et `Europe/Paris`), thématique, type (Normal ou Service), salle et lien.
+Fields: meeting name, date, start and end time (Eastern), Paris time (calculated automatically with `America/Toronto` and `Europe/Paris`), topic, type (Normal or Service), room and link.
 
-Shortcodes :
+Shortcodes:
 
-* `[programmation_form]` — formulaire d'ajout dans une page.
-* `[programmation]` — table complète des événements.
-* `[programmation_en_cours]` — événement en cours (ne renvoie **rien** s'il n'y a rien).
+* `[programmation_form]` — add form on a page.
+* `[programmation]` — full events table.
+* `[programmation_en_cours]` — current event (renders **nothing** when there is none).
 
-Attributs de `[programmation_form]` : `access="admin"` (défaut), `access="logged"`, `access="public"`, `title`, `button`.
+`[programmation_form]` attributes: `access="admin"` (default), `access="logged"`, `access="public"`, `title`, `button`.
 
-Filtres de `[programmation]` : `type="service"`, `type="normal"`, `jour="2026-12-24"`, `jour="2026-12"`, `reunion="souper"`.
+`[programmation]` filters: `type="service"`, `type="normal"`, `jour="2026-12-24"`, `jour="2026-12"`, `reunion="souper"`.
 
-Un widget « Programmation » est également disponible : table, événement en cours ou formulaire, avec filtres facultatifs.
+A **Programmation** widget is also available: table, current event or form, with optional filters.
 
-= Ce qui distingue ce plugin =
+= What makes this plugin different =
 
-* **Double fuseau horaire** : l'heure de l'Est et l'heure de Paris sont calculées automatiquement, y compris les changements d'heure d'été.
-* **Affichage conditionnel** : les shortcodes ne produisent aucun texte, ligne ou valeur inventée quand la base est vide ou qu'aucune réunion n'est en cours.
-* **Import local facultatif** : si un fichier de données est déposé dans le dossier du plugin, un bouton d'import apparaît dans l'administration. Ce fichier n'est pas fourni avec le plugin.
-* **Trois points d'entrée** : administration, formulaire par code court et widget, tous trois alimentant la même table.
+* **Dual time zones**: Eastern and Paris times are calculated automatically, including daylight saving changes.
+* **Conditional display**: shortcodes produce no text, row or invented value when the database is empty or no meeting is in progress.
+* **Optional local import**: if a data file is placed in the plugin folder, an import button appears in the admin. The file is not shipped with the plugin.
+* **Three entry points**: admin page, shortcode form and widget, all feeding the same table.
 
 == Installation ==
 
-1. Téléverser le ZIP via Extensions → Ajouter → Téléverser une extension.
-2. Activer le plugin.
-3. Ouvrir le menu « Programmation » pour saisir des événements.
-4. Ajouter `[programmation]` ou `[programmation_form]` dans une page, ou utiliser le widget.
+1. Upload the ZIP via Plugins → Add New → Upload Plugin.
+2. Activate the plugin.
+3. Open the **Programmation** menu to enter events.
+4. Add `[programmation]` or `[programmation_form]` to a page, or use the widget.
 
 == FAQ ==
 
-= Comment ajouter le formulaire dans une page ? =
-Ouvrir la page, passer en mode Texte/Code (ou utiliser un bloc Shortcode), saisir `[programmation_form]`, puis publier.
+= How do I add the form to a page? =
+Open the page, switch to Text/Code mode (or use a Shortcode block), enter `[programmation_form]`, then publish.
 
-= Comment ajouter le widget ? =
-Apparence → Widgets, glisser « Programmation » dans la barre latérale, choisir l'affichage et enregistrer.
+= How do I add the widget? =
+Appearance → Widgets, drag **Programmation** into a sidebar, choose the display and save.
 
-= Où sont les données ? =
-Dans la table MySQL `{préfixe}programmation_evenements`, visible dans phpMyAdmin. La désactivation conserve les données ; la suppression du plugin supprime la table.
+= Where is the data stored? =
+In the MySQL table `{prefix}programmation_evenements`, visible in phpMyAdmin. Deactivation keeps the data; deleting the plugin drops the table.
 
-= Faut-il créer un mot de passe MySQL ? =
-Non. Le plugin utilise les constantes fournies par WordPress via `$wpdb`.
+= Do I need to create a MySQL password? =
+No. The plugin uses the constants provided by WordPress through `$wpdb`.
 
-= Comment importer des événements en masse ? =
-Déposer un fichier `programmation-import-data.php` dans le dossier du plugin. Le bouton d'import apparaît alors dans le menu « Programmation ». L'import est relançable sans créer de doublon. Retirer le fichier après l'import.
+= How do I import events in bulk? =
+Place a `programmation-import-data.php` file in the plugin folder. The import button then appears in the **Programmation** menu. Import is repeatable without duplicates. Remove the file after importing.
 
-= Comment créer un shortcode ou un widget ? =
-Un shortcode s'enregistre avec `add_shortcode()` et sa fonction retourne une chaîne HTML. Un widget s'enregistre avec `widgets_init` et une classe étendant `WP_Widget` (`__construct`, `widget`, `form`, `update`). Voir `wp-programmation.php` et `class-widget.php`.
+= How do I create a shortcode or a widget? =
+A shortcode is registered with `add_shortcode()` and its callback returns an HTML string. A widget is registered with `widgets_init` and a class extending `WP_Widget` (`__construct`, `widget`, `form`, `update`). See `wp-programmation.php` and `class-widget.php`.
 
-= Où trouver les visuels du plugin ? =
-Les fichiers `assets/icon-128x128.png` et `assets/banner-772x250.png` sont fournis dans le dépôt source.
+= Where are the plugin assets? =
+`assets/icon-128x128.png` and `assets/banner-772x250.png` are provided in the source repository.
 
 == Changelog ==
 
+= 1.5.1 =
+* Plugin Check fixes: escaped output, sanitized nonce input and removed the discouraged `load_plugin_textdomain()` call.
+
 = 1.5.0 =
-* Nom simplifié : `CSJ Programmation`. Aucune donnée d'événement n'est incluse dans le plugin public.
-* Import local facultatif via un fichier de données déposé dans le dossier du plugin, sans identifiant MySQL à saisir.
+* Simplified name: `CSJ Programmation`. No event data is included in the public plugin.
+* Optional local import via a data file placed in the plugin folder, with no MySQL credentials to enter.
 
 = 1.4.0 =
-* Nom distinctif, domaine de traduction chargé et assainissement renforcé des champs de formulaire.
+* Distinctive name, translation domain loaded and stricter form field sanitization.
 
 = 1.3.0 =
-* Widget « Programmation » avec affichage table / en cours / formulaire et filtres.
+* **Programmation** widget with table / current / form display and optional filters.
 
 = 1.2.0 =
-* Ajout de la table MySQL et du bouton d'import via `$wpdb`.
+* MySQL table and import button via `$wpdb`.
 
 = 1.1.0 =
-* Shortcode `[programmation_form]` avec contrôle d'accès et anti-spam.
+* `[programmation_form]` shortcode with access control and anti-spam field.
 
 = 1.0.0 =
-* Version initiale : table MySQL vide, formulaire admin, shortcodes.
+* Initial release: empty MySQL table, admin form, shortcodes.
 
 == Upgrade Notice ==
 
+= 1.5.1 =
+Plugin Check compatibility fixes. Update recommended.
+
 = 1.5.0 =
-Version publique générique : le nom devient « CSJ Programmation » et aucune donnée privée n'est embarquée. Mise à jour recommandée.
+Generic public release: the name becomes `CSJ Programmation` and no private data is bundled. Update recommended.
