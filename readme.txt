@@ -4,7 +4,7 @@ Tags: events, calendar, schedule, shortcode, widget
 Requires at least: 5.8
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.8.0
+Stable tag: 1.8.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -74,9 +74,13 @@ Place a `programmation-import-data.php` file in the plugin folder. The import bu
 A shortcode is registered with `add_shortcode()` and its callback returns an HTML string. A widget is registered with `widgets_init` and a class extending `WP_Widget` (`__construct`, `widget`, `form`, `update`). See `wp-programmation.php` and `class-widget.php`.
 
 = Where are the plugin assets? =
-`assets/icon-128x128.png` and `assets/banner-772x250.png` are provided in the source repository.
+Directory images such as the icon and banner are not part of the plugin ZIP. They are uploaded separately to the WordPress.org SVN `assets` directory after approval, as required by the directory guidelines.
 
 == Changelog ==
+
+= 1.8.1 =
+* Security: the front-end form no longer trusts a submitted access level. The allowed level is bound to the server-generated nonce, then checked again with the matching capability or login requirement.
+* Removed directory icon and banner images from the plugin ZIP; they are uploaded separately to the WordPress.org SVN `assets` directory.
 
 = 1.8.0 =
 * "Votre heure" now falls back to Eastern time when the visitor's timezone cookie is unavailable, and shows the local time with its zone abbreviation (for example `PST`) when the cookie is stored. Detection stays automatic and uses only the browser's native `Intl` API.
@@ -110,6 +114,9 @@ A shortcode is registered with `add_shortcode()` and its callback returns an HTM
 * Initial release: empty MySQL table, admin form, shortcodes.
 
 == Upgrade Notice ==
+
+= 1.8.1 =
+Security fix for the front-end form and removal of directory images from the plugin ZIP. Update recommended.
 
 = 1.8.0 =
 Visitors without a timezone cookie now see Eastern time instead of an empty "Votre heure" cell. Update recommended.

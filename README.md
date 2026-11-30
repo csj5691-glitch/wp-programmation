@@ -104,7 +104,7 @@ Un widget s’enregistre avec `widgets_init` et une classe qui étend `WP_Widget
 
 ## Visuels WordPress.org
 
-Le dossier `assets/` contient l’icône `icon-128x128.png` et la bannière `banner-772x250.png`. Voir `SUBMIT-WORDPRESS-ORG.md` pour la soumission.
+L’icône `icon-128x128.png` et la bannière `banner-772x250.png` ne font **pas** partie du ZIP du plugin : elles sont conservées dans `wordpress-org-assets\` et seront envoyées séparément dans le dossier SVN `assets/` après approbation, comme l’exige le répertoire.
 
 ## Licence
 

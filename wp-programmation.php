@@ -3,7 +3,7 @@
  * Plugin Name:       CSJ Programmation
  * Plugin URI:        https://github.com/csj5691-glitch/wp-programmation
  * Description:       Gestion de la programmation dans une table MySQL : formulaire d'administration, formulaire par shortcode, widget, import facultatif de données locales et calcul automatique de l'heure de Paris.
- * Version:           1.8.0
+ * Version:           1.8.1
  * Requires at least: 5.8
  * Requires PHP:      7.4
  * Author:            Klodd65
@@ -19,7 +19,7 @@ require_once __DIR__ . '/includes/class-share.php';
 
 final class WP_Programmation {
 
-	const VERSION   = '1.8.0';
+	const VERSION   = '1.8.1';
 	const SLUG      = 'csj-programmation';
 	const CAP       = 'manage_options';
 	const NONCE     = 'wp_programmation_nonce';
@@ -620,7 +620,14 @@ final class WP_Programmation {
 		if ( ! $url ) {
 			$url = home_url( '/' );
 		}
-		wp_safe_redirect( add_query_arg( 'programmation_notice', $notice, $url ) );
+		$url = add_query_arg(
+			array(
+				'programmation_notice'       => $notice,
+				'programmation_notice_nonce' => wp_create_nonce( 'programmation_notice_' . $notice ),
+			),
+			$url
+		);
+		wp_safe_redirect( $url );
 		exit;
 	}
 
@@ -633,12 +640,21 @@ final class WP_Programmation {
 		}
 
 		$nonce = isset( $_POST['programmation_front_nonce'] ) ? sanitize_text_field( wp_unslash( $_POST['programmation_front_nonce'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Verified immediately below with wp_verify_nonce().
-		if ( ! wp_verify_nonce( $nonce, 'programmation_front_save' ) ) {
-			self::front_redirect( 'error' );
-		}
 
-		$access = isset( $_POST['access'] ) ? sanitize_key( $_POST['access'] ) : 'admin';
-		if ( ! in_array( $access, array( 'admin', 'logged', 'public' ), true ) ) {
+		/*
+		 * The access level is encoded in the nonce action by sc_form(), so a
+		 * submitted request cannot raise its own privileges by changing a
+		 * hidden field. The nonce alone is not authorisation: the capability
+		 * checks below still apply.
+		 */
+		$access = '';
+		foreach ( array( 'admin', 'logged', 'public' ) as $candidate ) {
+			if ( wp_verify_nonce( $nonce, 'programmation_front_save_' . $candidate ) ) {
+				$access = $candidate;
+				break;
+			}
+		}
+		if ( '' === $access ) {
 			self::front_redirect( 'error' );
 		}
 		if ( 'admin' === $access && ! current_user_can( self::CAP ) ) {
@@ -719,11 +735,19 @@ final class WP_Programmation {
 			return '';
 		}
 
-		$notice = isset( $_GET['programmation_notice'] ) ? sanitize_key( $_GET['programmation_notice'] ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only query flag, no state change.
 		$labels = array(
 			'added' => 'Événement ajouté.',
 			'error' => 'L’enregistrement a échoué. Vérifie les champs et réessaie.',
 		);
+
+		$notice = '';
+		if ( isset( $_GET['programmation_notice'], $_GET['programmation_notice_nonce'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Nonce verified below.
+			$candidate    = sanitize_key( wp_unslash( $_GET['programmation_notice'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Nonce verified below.
+			$notice_nonce = sanitize_text_field( wp_unslash( $_GET['programmation_notice_nonce'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Nonce verified below.
+			if ( isset( $labels[ $candidate ] ) && wp_verify_nonce( $notice_nonce, 'programmation_notice_' . $candidate ) ) {
+				$notice = $candidate;
+			}
+		}
 
 		ob_start();
 		?>
@@ -733,9 +757,8 @@ final class WP_Programmation {
 			<?php endif; ?>
 			<h3 class="wpprog-form-front__title"><?php echo esc_html( $atts['title'] ); ?></h3>
 			<form method="post" action="">
-				<?php wp_nonce_field( 'programmation_front_save', 'programmation_front_nonce' ); ?>
+				<?php wp_nonce_field( 'programmation_front_save_' . $access, 'programmation_front_nonce' ); ?>
 				<input type="hidden" name="programmation_front_form" value="1" />
-				<input type="hidden" name="access" value="<?php echo esc_attr( $access ); ?>" />
 				<p class="wpprog-form-front__hp" aria-hidden="true">
 					<label>Site web <input type="text" name="programmation_website" value="" tabindex="-1" autocomplete="off" /></label>
 				</p>
