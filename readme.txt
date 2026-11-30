@@ -4,7 +4,7 @@ Tags: events, calendar, schedule, shortcode, widget
 Requires at least: 5.8
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.9.0
+Stable tag: 1.9.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -78,6 +78,9 @@ Directory images such as the icon and banner are not part of the plugin ZIP. The
 
 == Changelog ==
 
+= 1.9.1 =
+* Type and room are now chosen from lists: type offers Normal, Atélier, Service, Groupe de travail and Activité; room offers Physique, Vidéoconférence and Hybride. No default room is pre-filled.
+
 = 1.9.0 =
 * The admin form and `[programmation_form]` now have explicit start date/time and end date/time fields. Events can span multiple days.
 * Existing events keep their dates and times; a nullable end-date column is added automatically and the current-event check, local time conversion and `.ics` export use it.
@@ -118,6 +121,9 @@ Directory images such as the icon and banner are not part of the plugin ZIP. The
 * Initial release: empty MySQL table, admin form, shortcodes.
 
 == Upgrade Notice ==
+
+= 1.9.1 =
+The type and room fields are now drop-down lists, with no default room pre-filled. Update recommended.
 
 = 1.9.0 =
 The forms now include separate start and end dates/times. Existing events are preserved and upgraded automatically. Update recommended.

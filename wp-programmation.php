@@ -3,7 +3,7 @@
  * Plugin Name:       CSJ Programmation
  * Plugin URI:        https://github.com/csj5691-glitch/wp-programmation
  * Description:       Gestion de la programmation dans une table MySQL : formulaire d'administration, formulaire par shortcode, widget, import facultatif de données locales et calcul automatique de l'heure de Paris.
- * Version:           1.9.0
+ * Version:           1.9.1
  * Requires at least: 5.8
  * Requires PHP:      7.4
  * Author:            Klodd65
@@ -19,7 +19,7 @@ require_once __DIR__ . '/includes/class-share.php';
 
 final class WP_Programmation {
 
-	const VERSION   = '1.9.0';
+	const VERSION   = '1.9.1';
 	const SLUG      = 'csj-programmation';
 	const CAP       = 'manage_options';
 	const NONCE     = 'wp_programmation_nonce';
@@ -77,8 +77,8 @@ final class WP_Programmation {
 			heure_est varchar(20) NOT NULL,
 			heure_paris varchar(20) NOT NULL,
 			thematique text NULL,
-			type varchar(10) NOT NULL DEFAULT 'Normal',
-			salle varchar(255) NOT NULL DEFAULT 'Virtuel (Zoom)',
+			type varchar(30) NOT NULL DEFAULT 'Normal',
+			salle varchar(255) NOT NULL DEFAULT '',
 			lien varchar(500) NOT NULL DEFAULT '',
 			created_at datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
 			PRIMARY KEY  (id),
@@ -300,6 +300,24 @@ final class WP_Programmation {
 	}
 
 	/**
+	 * Normalize an arbitrary type value to one of the allowed ones.
+	 *
+	 * @param string $value
+	 * @return string
+	 */
+	public static function allowed_type( $value ) {
+		$map = array(
+			'normal'            => 'Normal',
+			'atelier'           => 'Atélier',
+			'service'           => 'Service',
+			'groupe de travail' => 'Groupe de travail',
+			'activite'          => 'Activité',
+		);
+		$key = self::norm( (string) $value );
+		return isset( $map[ $key ] ) ? $map[ $key ] : 'Normal';
+	}
+
+	/**
 	 * Register the « Programmation » widget.
 	 */
 	public static function register_widget() {
@@ -380,15 +398,18 @@ final class WP_Programmation {
 			}
 
 			if ( '' !== $reunion && self::valid_date( $jour ) && '' !== $jour_fin && self::valid_time( $start ) && self::valid_time( $end ) ) {
-				$type_raw = isset( $_POST['type'] ) ? sanitize_key( wp_unslash( $_POST['type'] ) ) : '';
-				$type     = 'service' === $type_raw ? 'Service' : 'Normal';
+				$type_raw = isset( $_POST['type'] ) ? self::norm( sanitize_text_field( wp_unslash( $_POST['type'] ) ) ) : '';
+				$allowed_types = array(
+					'normal'            => 'Normal',
+					'atelier'           => 'Atélier',
+					'service'           => 'Service',
+					'groupe de travail' => 'Groupe de travail',
+					'activite'          => 'Activité',
+				);
+				$type = isset( $allowed_types[ $type_raw ] ) ? $allowed_types[ $type_raw ] : 'Normal';
 				$salle  = isset( $_POST['salle'] ) ? sanitize_text_field( wp_unslash( $_POST['salle'] ) ) : '';
 				$lien   = isset( $_POST['lien'] ) ? esc_url_raw( wp_unslash( $_POST['lien'] ) ) : '';
 				$themat = isset( $_POST['thematique'] ) ? sanitize_textarea_field( wp_unslash( $_POST['thematique'] ) ) : '';
-
-				if ( '' === $salle ) {
-					$salle = 'Virtuel (Zoom)';
-				}
 
 				$data = array(
 					'reunion'     => $reunion,
@@ -496,8 +517,8 @@ final class WP_Programmation {
 				'heure_est'   => sanitize_text_field( $r['heure_est'] ),
 				'heure_paris' => sanitize_text_field( isset( $r['heure_paris'] ) ? $r['heure_paris'] : '' ),
 				'thematique'  => sanitize_textarea_field( isset( $r['thematique'] ) ? $r['thematique'] : '' ),
-				'type'        => isset( $r['type'] ) && 'Service' === $r['type'] ? 'Service' : 'Normal',
-				'salle'       => sanitize_text_field( isset( $r['salle'] ) ? $r['salle'] : 'Virtuel (Zoom)' ),
+				'type'        => self::allowed_type( isset( $r['type'] ) ? $r['type'] : 'Normal' ),
+				'salle'       => sanitize_text_field( isset( $r['salle'] ) ? $r['salle'] : '' ),
 				'lien'        => esc_url_raw( isset( $r['lien'] ) ? $r['lien'] : '' ),
 			);
 			$formats = array_fill( 0, count( $data ), '%s' );
@@ -593,13 +614,23 @@ final class WP_Programmation {
 							<td>
 								<select id="wpprog_type" name="type">
 									<option value="Normal" <?php selected( 'Normal', $edit && isset( $edit['type'] ) ? $edit['type'] : 'Normal' ); ?>>Normal (réunion régulière)</option>
+									<option value="Atélier" <?php selected( 'Atélier', $edit && isset( $edit['type'] ) ? $edit['type'] : '' ); ?>>Atélier</option>
 									<option value="Service" <?php selected( 'Service', $edit && isset( $edit['type'] ) ? $edit['type'] : '' ); ?>>Service</option>
+									<option value="Groupe de travail" <?php selected( 'Groupe de travail', $edit && isset( $edit['type'] ) ? $edit['type'] : '' ); ?>>Groupe de travail</option>
+									<option value="Activité" <?php selected( 'Activité', $edit && isset( $edit['type'] ) ? $edit['type'] : '' ); ?>>Activité</option>
 								</select>
 							</td>
 						</tr>
 						<tr>
 							<th scope="row"><label for="wpprog_salle">Salle</label></th>
-							<td><input type="text" id="wpprog_salle" name="salle" class="regular-text" value="<?php echo esc_attr( $v( 'salle', 'Virtuel (Zoom)' ) ); ?>" /></td>
+							<td>
+								<select id="wpprog_salle" name="salle">
+									<option value="" <?php selected( '', $edit && isset( $edit['salle'] ) ? $edit['salle'] : '' ); ?>>— Choisir —</option>
+									<option value="physique" <?php selected( 'physique', $edit && isset( $edit['salle'] ) ? $edit['salle'] : '' ); ?>>Physique</option>
+									<option value="vidéoconférence" <?php selected( 'vidéoconférence', $edit && isset( $edit['salle'] ) ? $edit['salle'] : '' ); ?>>Vidéoconférence</option>
+									<option value="hybride" <?php selected( 'hybride', $edit && isset( $edit['salle'] ) ? $edit['salle'] : '' ); ?>>Hybride</option>
+								</select>
+							</td>
 						</tr>
 						<tr>
 							<th scope="row"><label for="wpprog_lien">Lien</label></th>
@@ -742,15 +773,18 @@ final class WP_Programmation {
 		}
 
 		global $wpdb;
-		$type_raw = isset( $_POST['type'] ) ? sanitize_key( wp_unslash( $_POST['type'] ) ) : '';
-		$type     = 'service' === $type_raw ? 'Service' : 'Normal';
+		$type_raw = isset( $_POST['type'] ) ? self::norm( sanitize_text_field( wp_unslash( $_POST['type'] ) ) ) : '';
+		$allowed_types = array(
+			'normal'            => 'Normal',
+			'atelier'           => 'Atélier',
+			'service'           => 'Service',
+			'groupe de travail' => 'Groupe de travail',
+			'activite'          => 'Activité',
+		);
+		$type = isset( $allowed_types[ $type_raw ] ) ? $allowed_types[ $type_raw ] : 'Normal';
 		$salle  = isset( $_POST['salle'] ) ? sanitize_text_field( wp_unslash( $_POST['salle'] ) ) : '';
 		$lien   = isset( $_POST['lien'] ) ? esc_url_raw( wp_unslash( $_POST['lien'] ) ) : '';
 		$themat = isset( $_POST['thematique'] ) ? sanitize_textarea_field( wp_unslash( $_POST['thematique'] ) ) : '';
-
-		if ( '' === $salle ) {
-			$salle = 'Virtuel (Zoom)';
-		}
 
 		$data = array(
 			'reunion'     => $reunion,
@@ -850,12 +884,20 @@ final class WP_Programmation {
 					<label for="wpprog_front_type">Type<br />
 					<select id="wpprog_front_type" name="type">
 						<option value="Normal">Normal (réunion régulière)</option>
+						<option value="Atélier">Atélier</option>
 						<option value="Service">Service</option>
+						<option value="Groupe de travail">Groupe de travail</option>
+						<option value="Activité">Activité</option>
 					</select></label>
 				</p>
 				<p>
 					<label for="wpprog_front_salle">Salle<br />
-					<input type="text" id="wpprog_front_salle" name="salle" class="regular-text" value="Virtuel (Zoom)" /></label>
+					<select id="wpprog_front_salle" name="salle">
+						<option value="">— Choisir —</option>
+						<option value="physique">Physique</option>
+						<option value="vidéoconférence">Vidéoconférence</option>
+						<option value="hybride">Hybride</option>
+					</select></label>
 				</p>
 				<p>
 					<label for="wpprog_front_lien">Lien<br />
@@ -876,10 +918,8 @@ final class WP_Programmation {
 		$events = self::events();
 
 		$type = self::norm( isset( $atts['type'] ) ? $atts['type'] : '' );
-		if ( 'service' === $type ) {
-			$events = array_values( array_filter( $events, function ( $e ) { return 'Service' === $e['type']; } ) );
-		} elseif ( in_array( $type, array( 'normal', 'reguliere' ), true ) ) {
-			$events = array_values( array_filter( $events, function ( $e ) { return 'Normal' === $e['type']; } ) );
+		if ( '' !== $type ) {
+			$events = array_values( array_filter( $events, function ( $e ) use ( $type ) { return self::norm( $e['type'] ) === $type; } ) );
 		}
 
 		$jour = trim( (string) ( isset( $atts['jour'] ) ? $atts['jour'] : '' ) );
@@ -951,7 +991,7 @@ final class WP_Programmation {
 							<td class="wpprog-visitor-time" data-wpprog-start="<?php echo esc_attr( $utc[0] ); ?>" data-wpprog-end="<?php echo esc_attr( $utc[1] ); ?>" data-wpprog-tz="<?php echo esc_attr( $tzid ); ?>"><?php echo esc_html( $shown ); ?></td>
 							<?php endif; ?>
 							<td><?php echo esc_html( $e['thematique'] ); ?></td>
-							<td><span class="wpprog-type wpprog-type--<?php echo 'Service' === $e['type'] ? 'service' : 'normal'; ?>"><?php echo esc_html( $e['type'] ); ?></span></td>
+							<td><span class="wpprog-type wpprog-type--<?php echo esc_attr( sanitize_title( $e['type'] ) ); ?>"><?php echo esc_html( $e['type'] ); ?></span></td>
 							<td><?php echo esc_html( $e['salle'] ); ?></td>
 							<td>
 								<?php if ( ! empty( $e['lien'] ) ) : ?>

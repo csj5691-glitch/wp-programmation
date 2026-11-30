@@ -75,7 +75,7 @@ Exemple :
 
 ## Champs
 
-`réunion`, `jour` (date de début), `jour_fin` (date de fin), `heure_est` (plage `HH:MM–HH:MM`), `heure_paris`, `thématique`, `type` (Normal / Service), `salle`, `lien`, `created_at`.
+`réunion`, `jour` (date de début), `jour_fin` (date de fin), `heure_est` (plage `HH:MM–HH:MM`), `heure_paris`, `thématique`, `type` (Normal, Atélier, Service, Groupe de travail, Activité), `salle` (physique, vidéoconférence, hybride), `lien`, `created_at`.
 
 Toutes les heures de Paris sont calculées avec `America/Toronto` et `Europe/Paris`.
 

@@ -97,7 +97,10 @@ final class WP_Programmation_Widget extends WP_Widget {
 			<select class="widefat" id="<?php echo esc_attr( $this->get_field_id( 'type' ) ); ?>" name="<?php echo esc_attr( $this->get_field_name( 'type' ) ); ?>">
 				<option value="">Tous</option>
 				<option value="normal" <?php selected( 'normal', $type ); ?>>Normal</option>
+				<option value="atelier" <?php selected( 'atelier', $type ); ?>>Atélier</option>
 				<option value="service" <?php selected( 'service', $type ); ?>>Service</option>
+				<option value="groupe de travail" <?php selected( 'groupe de travail', $type ); ?>>Groupe de travail</option>
+				<option value="activite" <?php selected( 'activite', $type ); ?>>Activité</option>
 			</select>
 		</p>
 		<p>
