@@ -79,7 +79,7 @@ final class WP_Programmation {
 			thematique text NULL,
 			type varchar(10) NOT NULL DEFAULT 'Normal',
 			salle varchar(255) NOT NULL DEFAULT 'Virtuel (Zoom)',
-			lien varchar(500) NOT NULL DEFAULT 'https://zoom.us/j/2627121212',
+			lien varchar(500) NOT NULL DEFAULT '',
 			created_at datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
 			PRIMARY KEY  (id),
 			KEY jour (jour),
@@ -389,9 +389,6 @@ final class WP_Programmation {
 				if ( '' === $salle ) {
 					$salle = 'Virtuel (Zoom)';
 				}
-				if ( '' === $lien ) {
-					$lien = self::ZOOM;
-				}
 
 				$data = array(
 					'reunion'     => $reunion,
@@ -501,7 +498,7 @@ final class WP_Programmation {
 				'thematique'  => sanitize_textarea_field( isset( $r['thematique'] ) ? $r['thematique'] : '' ),
 				'type'        => isset( $r['type'] ) && 'Service' === $r['type'] ? 'Service' : 'Normal',
 				'salle'       => sanitize_text_field( isset( $r['salle'] ) ? $r['salle'] : 'Virtuel (Zoom)' ),
-				'lien'        => esc_url_raw( isset( $r['lien'] ) ? $r['lien'] : self::ZOOM ),
+				'lien'        => esc_url_raw( isset( $r['lien'] ) ? $r['lien'] : '' ),
 			);
 			$formats = array_fill( 0, count( $data ), '%s' );
 
@@ -606,7 +603,7 @@ final class WP_Programmation {
 						</tr>
 						<tr>
 							<th scope="row"><label for="wpprog_lien">Lien</label></th>
-							<td><input type="url" id="wpprog_lien" name="lien" class="regular-text" value="<?php echo esc_attr( $v( 'lien', self::ZOOM ) ); ?>" /></td>
+							<td><input type="url" id="wpprog_lien" name="lien" class="regular-text" value="<?php echo esc_attr( $v( 'lien' ) ); ?>" /></td>
 						</tr>
 					</tbody>
 				</table>
@@ -754,9 +751,6 @@ final class WP_Programmation {
 		if ( '' === $salle ) {
 			$salle = 'Virtuel (Zoom)';
 		}
-		if ( '' === $lien ) {
-			$lien = self::ZOOM;
-		}
 
 		$data = array(
 			'reunion'     => $reunion,
@@ -865,7 +859,7 @@ final class WP_Programmation {
 				</p>
 				<p>
 					<label for="wpprog_front_lien">Lien<br />
-					<input type="url" id="wpprog_front_lien" name="lien" class="regular-text" value="<?php echo esc_attr( self::ZOOM ); ?>" /></label>
+					<input type="url" id="wpprog_front_lien" name="lien" class="regular-text" value="" /></label>
 				</p>
 				<p><input type="submit" class="button button-primary" value="<?php echo esc_attr( $atts['button'] ); ?>" /></p>
 			</form>
