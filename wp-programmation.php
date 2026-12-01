@@ -3,7 +3,7 @@
  * Plugin Name:       CSJ Programmation
  * Plugin URI:        https://github.com/csj5691-glitch/wp-programmation
  * Description:       Gestion de la programmation dans une table MySQL : formulaire d'administration, formulaire par shortcode, widget, import facultatif de données locales et calcul automatique de l'heure de Paris.
- * Version:           1.9.10
+ * Version:           1.9.11
  * Requires at least: 5.8
  * Requires PHP:      7.4
  * Author:            Klodd65
@@ -19,7 +19,7 @@ require_once __DIR__ . '/includes/class-share.php';
 
 final class WP_Programmation {
 
-	const VERSION   = '1.9.10';
+	const VERSION   = '1.9.11';
 	const SLUG      = 'csj-programmation';
 	const CAP       = 'manage_options';
 	const NONCE     = 'wp_programmation_nonce';
@@ -44,6 +44,7 @@ final class WP_Programmation {
 		add_action( 'admin_notices', array( __CLASS__, 'notices' ) );
 		add_action( 'admin_enqueue_scripts', array( __CLASS__, 'admin_enqueue' ) );
 		add_action( 'wp_enqueue_scripts', array( __CLASS__, 'front_enqueue' ) );
+		add_filter( 'script_loader_tag', array( __CLASS__, 'defer_script' ), 10, 3 );
 		add_shortcode( 'programmation_form', array( __CLASS__, 'sc_form' ) );
 		add_shortcode( 'programmation', array( __CLASS__, 'sc_table' ) );
 		add_shortcode( 'programmation_en_cours', array( __CLASS__, 'sc_current' ) );
@@ -528,6 +529,21 @@ final class WP_Programmation {
 	public static function front_enqueue() {
 		wp_enqueue_style( 'wp-programmation-front', plugins_url( 'css/programmation.css', __FILE__ ), array(), self::VERSION );
 		wp_enqueue_script( 'wp-programmation-front', plugins_url( 'js/programmation.js', __FILE__ ), array(), self::VERSION, true );
+	}
+
+	/**
+	 * Load the front-end script with the defer attribute.
+	 *
+	 * @param string $tag
+	 * @param string $handle
+	 * @param string $src
+	 * @return string
+	 */
+	public static function defer_script( $tag, $handle, $src ) {
+		if ( 'wp-programmation-front' === $handle && false === strpos( $tag, ' defer' ) ) {
+			$tag = str_replace( ' src=', ' defer src=', $tag );
+		}
+		return $tag;
 	}
 
 	/**
