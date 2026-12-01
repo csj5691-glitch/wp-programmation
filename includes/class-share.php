@@ -297,15 +297,16 @@ final class WP_Programmation_Share {
 		$end_date = isset( $event['jour_fin'] ) && preg_match( '/^\d{4}-\d{2}-\d{2}$/', (string) $event['jour_fin'] )
 			? (string) $event['jour_fin']
 			: $date;
-		$range = explode( '–', isset( $event['heure_est'] ) ? (string) $event['heure_est'] : '' );
+		$start_time = isset( $event['heure_est'] ) ? (string) $event['heure_est'] : '';
+		$end_time   = isset( $event['heure_est_fin'] ) ? (string) $event['heure_est_fin'] : '';
 		$tz    = new DateTimeZone( 'America/Toronto' );
 
 		$start = '';
 		$end   = '';
-		if ( preg_match( '/^\d{4}-\d{2}-\d{2}$/', $date ) && 2 === count( $range ) ) {
+		if ( preg_match( '/^\d{4}-\d{2}-\d{2}$/', $date ) && '' !== $start_time && '' !== $end_time ) {
 			try {
-				$s = new DateTimeImmutable( $date . ' ' . trim( $range[0] ), $tz );
-				$e = new DateTimeImmutable( $end_date . ' ' . trim( $range[1] ), $tz );
+				$s = new DateTimeImmutable( $date . ' ' . $start_time, $tz );
+				$e = new DateTimeImmutable( $end_date . ' ' . $end_time, $tz );
 				if ( $e <= $s ) {
 					$e = $e->modify( '+1 day' );
 				}

@@ -3,7 +3,7 @@
  * Plugin Name:       CSJ Programmation
  * Plugin URI:        https://github.com/csj5691-glitch/wp-programmation
  * Description:       Gestion de la programmation dans une table MySQL : formulaire d'administration, formulaire par shortcode, widget, import facultatif de données locales et calcul automatique de l'heure de Paris.
- * Version:           1.9.1
+ * Version:           1.9.2
  * Requires at least: 5.8
  * Requires PHP:      7.4
  * Author:            Klodd65
@@ -19,7 +19,7 @@ require_once __DIR__ . '/includes/class-share.php';
 
 final class WP_Programmation {
 
-	const VERSION   = '1.9.1';
+	const VERSION   = '1.9.2';
 	const SLUG      = 'csj-programmation';
 	const CAP       = 'manage_options';
 	const NONCE     = 'wp_programmation_nonce';
@@ -74,8 +74,10 @@ final class WP_Programmation {
 			reunion varchar(255) NOT NULL,
 			jour date NOT NULL,
 			jour_fin date NULL,
-			heure_est varchar(20) NOT NULL,
-			heure_paris varchar(20) NOT NULL,
+			heure_est varchar(10) NOT NULL,
+			heure_est_fin varchar(10) NOT NULL DEFAULT '',
+			heure_paris varchar(10) NOT NULL,
+			heure_paris_fin varchar(10) NOT NULL DEFAULT '',
 			thematique text NULL,
 			type varchar(30) NOT NULL DEFAULT 'Normal',
 			salle varchar(255) NOT NULL DEFAULT '',
@@ -90,7 +92,7 @@ final class WP_Programmation {
 		require_once ABSPATH . 'wp-admin/includes/upgrade.php';
 		dbDelta( $sql );
 
-		$wpdb->query( "UPDATE {$table} SET jour_fin = jour WHERE jour_fin IS NULL" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,PluginCheck.Security.DirectDB.UnescapedDBParameter -- Custom table name comes from $wpdb->prefix; no user input.
+		self::migrate_legacy_data();
 		update_option( 'wpprog_db_version', self::VERSION );
 	}
 
@@ -102,6 +104,41 @@ final class WP_Programmation {
 			return;
 		}
 		self::activate();
+	}
+
+	/**
+	 * Split the legacy "HH:MM–HH:MM" ranges into separate columns.
+	 *
+	 * @return void
+	 */
+	private static function migrate_legacy_data() {
+		global $wpdb;
+		$table = self::table();
+
+		$wpdb->query( "UPDATE {$table} SET jour_fin = jour WHERE jour_fin IS NULL" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,PluginCheck.Security.DirectDB.UnescapedDBParameter -- Custom table name comes from $wpdb->prefix; no user input.
+
+		$rows = $wpdb->get_results( "SELECT id, heure_est, heure_paris, heure_est_fin, heure_paris_fin FROM {$table}", ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Custom table name comes from $wpdb->prefix; by design.
+		if ( ! is_array( $rows ) ) {
+			return;
+		}
+
+		foreach ( $rows as $row ) {
+			$data = array();
+			$est_parts = explode( '–', (string) $row['heure_est'] );
+			if ( 2 === count( $est_parts ) && '' === (string) $row['heure_est_fin'] ) {
+				$data['heure_est']     = trim( $est_parts[0] );
+				$data['heure_est_fin'] = trim( $est_parts[1] );
+			}
+			$paris_parts = explode( '–', (string) $row['heure_paris'] );
+			if ( 2 === count( $paris_parts ) && '' === (string) $row['heure_paris_fin'] ) {
+				$data['heure_paris']     = trim( $paris_parts[0] );
+				$data['heure_paris_fin'] = trim( $paris_parts[1] );
+			}
+			if ( empty( $data ) ) {
+				continue;
+			}
+			$wpdb->update( $table, $data, array( 'id' => (int) $row['id'] ), array_fill( 0, count( $data ), '%s' ), array( '%d' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table via $wpdb; by design.
+		}
 	}
 
 	/**
@@ -157,6 +194,24 @@ final class WP_Programmation {
 				$e = $e->modify( '+1 day' );
 			}
 			return $s->setTimezone( $par )->format( 'H:i' ) . '–' . $e->setTimezone( $par )->format( 'H:i' );
+		} catch ( Exception $ex ) {
+			return '';
+		}
+	}
+
+	/**
+	 * Convert one Eastern wall-clock time to Paris time.
+	 *
+	 * @param string $jour YYYY-MM-DD
+	 * @param string $time HH:MM
+	 * @return string
+	 */
+	private static function paris_time( $jour, $time ) {
+		try {
+			$est = new DateTimeZone( 'America/Toronto' );
+			$par = new DateTimeZone( 'Europe/Paris' );
+			$dt  = new DateTimeImmutable( $jour . ' ' . $time . ':00', $est );
+			return $dt->setTimezone( $par )->format( 'H:i' );
 		} catch ( Exception $ex ) {
 			return '';
 		}
@@ -240,8 +295,50 @@ final class WP_Programmation {
 	 * @param string $jour_fin End date, YYYY-MM-DD (optional).
 	 * @return array [start H:i, end H:i]
 	 */
-	private static function visitor_range( $jour, $range, $tzid, $jour_fin = '' ) {
-		$utc = self::utc_range( $jour, $range, $jour_fin );
+	/**
+	 * Convert an event's Eastern start/end instants to UTC.
+	 *
+	 * @param array $event
+	 * @return array [start ISO-8601 UTC, end ISO-8601 UTC]
+	 */
+	private static function utc_range_event( $event ) {
+		$jour     = isset( $event['jour'] ) ? (string) $event['jour'] : '';
+		$end_day  = self::end_date( $event );
+		$start    = isset( $event['heure_est'] ) ? (string) $event['heure_est'] : '';
+		$end      = isset( $event['heure_est_fin'] ) ? (string) $event['heure_est_fin'] : '';
+		if ( '' === $end ) {
+			$end = $start;
+		}
+		if ( ! self::valid_date( $jour ) || ! self::valid_time( $start ) || ! self::valid_time( $end ) ) {
+			return array( '', '' );
+		}
+
+		try {
+			$est = new DateTimeZone( 'America/Toronto' );
+			$utc = new DateTimeZone( 'UTC' );
+			$s   = new DateTimeImmutable( $jour . ' ' . $start . ':00', $est );
+			$e   = new DateTimeImmutable( $end_day . ' ' . $end . ':00', $est );
+			if ( $e <= $s ) {
+				$e = $e->modify( '+1 day' );
+			}
+			return array(
+				$s->setTimezone( $utc )->format( 'Y-m-d\TH:i:s\Z' ),
+				$e->setTimezone( $utc )->format( 'Y-m-d\TH:i:s\Z' ),
+			);
+		} catch ( Exception $ex ) {
+			return array( '', '' );
+		}
+	}
+
+	/**
+	 * Convert an event's Eastern range to the visitor timezone.
+	 *
+	 * @param array  $event
+	 * @param string $tzid
+	 * @return array [start H:i, end H:i]
+	 */
+	private static function visitor_range_event( $event, $tzid ) {
+		$utc = self::utc_range_event( $event );
 		if ( '' === $utc[0] || '' === $utc[1] ) {
 			return array( '', '' );
 		}
@@ -415,8 +512,10 @@ final class WP_Programmation {
 					'reunion'     => $reunion,
 					'jour'        => $jour,
 					'jour_fin'    => $jour_fin,
-					'heure_est'   => $start . '–' . $end,
-					'heure_paris' => self::paris_range( $jour, $start, $end, $jour_fin ),
+					'heure_est'        => $start,
+					'heure_est_fin'    => $end,
+					'heure_paris'      => self::paris_time( $jour, $start ),
+					'heure_paris_fin'  => self::paris_time( $jour_fin, $end ),
 					'thematique'  => $themat,
 					'type'        => $type,
 					'salle'       => $salle,
@@ -510,12 +609,23 @@ final class WP_Programmation {
 			);
 
 			$jour_fin = isset( $r['jour_fin'] ) && self::valid_date( $r['jour_fin'] ) && $r['jour_fin'] >= $r['jour'] ? $r['jour_fin'] : $r['jour'];
+
+			$est_parts = explode( '–', (string) $r['heure_est'] );
+			$est_start = isset( $est_parts[0] ) ? trim( $est_parts[0] ) : '';
+			$est_end   = isset( $est_parts[1] ) ? trim( $est_parts[1] ) : $est_start;
+
+			$paris_parts = explode( '–', isset( $r['heure_paris'] ) ? (string) $r['heure_paris'] : '' );
+			$paris_start = isset( $paris_parts[0] ) ? trim( $paris_parts[0] ) : '';
+			$paris_end   = isset( $paris_parts[1] ) ? trim( $paris_parts[1] ) : $paris_start;
+
 			$data = array(
-				'reunion'     => sanitize_text_field( $r['reunion'] ),
-				'jour'        => sanitize_text_field( $r['jour'] ),
-				'jour_fin'    => sanitize_text_field( $jour_fin ),
-				'heure_est'   => sanitize_text_field( $r['heure_est'] ),
-				'heure_paris' => sanitize_text_field( isset( $r['heure_paris'] ) ? $r['heure_paris'] : '' ),
+				'reunion'          => sanitize_text_field( $r['reunion'] ),
+				'jour'             => sanitize_text_field( $r['jour'] ),
+				'jour_fin'         => sanitize_text_field( $jour_fin ),
+				'heure_est'        => sanitize_text_field( $est_start ),
+				'heure_est_fin'    => sanitize_text_field( $est_end ),
+				'heure_paris'      => sanitize_text_field( $paris_start ),
+				'heure_paris_fin'  => sanitize_text_field( $paris_end ),
 				'thematique'  => sanitize_textarea_field( isset( $r['thematique'] ) ? $r['thematique'] : '' ),
 				'type'        => self::allowed_type( isset( $r['type'] ) ? $r['type'] : 'Normal' ),
 				'salle'       => sanitize_text_field( isset( $r['salle'] ) ? $r['salle'] : '' ),
@@ -790,8 +900,10 @@ final class WP_Programmation {
 			'reunion'     => $reunion,
 			'jour'        => $jour,
 			'jour_fin'    => $jour_fin,
-			'heure_est'   => $start . '–' . $end,
-			'heure_paris' => self::paris_range( $jour, $start, $end, $jour_fin ),
+			'heure_est'        => $start,
+			'heure_est_fin'    => $end,
+			'heure_paris'      => self::paris_time( $jour, $start ),
+			'heure_paris_fin'  => self::paris_time( $jour_fin, $end ),
 			'thematique'  => $themat,
 			'type'        => $type,
 			'salle'       => $salle,
@@ -978,15 +1090,17 @@ final class WP_Programmation {
 					<?php foreach ( $events as $e ) : ?>
 						<?php
 						$end_day = self::end_date( $e );
-						$utc     = self::utc_range( $e['jour'], $e['heure_est'], $end_day );
-						$local   = '' === $tzid ? array( '', '' ) : self::visitor_range( $e['jour'], $e['heure_est'], $tzid, $end_day );
-						$shown   = '' !== $local[0] ? $local[0] . '–' . $local[1] : $e['heure_est'];
+						$utc     = self::utc_range_event( $e );
+						$local   = '' === $tzid ? array( '', '' ) : self::visitor_range_event( $e, $tzid );
+						$est_range = $e['heure_est'] . ( '' !== $e['heure_est_fin'] && $e['heure_est_fin'] !== $e['heure_est'] ? '–' . $e['heure_est_fin'] : '' );
+						$paris_range = $e['heure_paris'] . ( '' !== $e['heure_paris_fin'] && $e['heure_paris_fin'] !== $e['heure_paris'] ? '–' . $e['heure_paris_fin'] : '' );
+						$shown   = '' !== $local[0] ? $local[0] . '–' . $local[1] : $est_range;
 						?>
 						<tr id="wpprog-event-<?php echo esc_attr( (int) $e['id'] ); ?>">
 							<td><?php echo esc_html( $e['reunion'] ); ?></td>
 							<td><?php echo esc_html( self::day_label( $e ) ); ?></td>
-							<td><?php echo esc_html( $e['heure_est'] ); ?></td>
-							<td><?php echo esc_html( $e['heure_paris'] ); ?></td>
+							<td><?php echo esc_html( $est_range ); ?></td>
+							<td><?php echo esc_html( $paris_range ); ?></td>
 							<?php if ( $show_visitor ) : ?>
 							<td class="wpprog-visitor-time" data-wpprog-start="<?php echo esc_attr( $utc[0] ); ?>" data-wpprog-end="<?php echo esc_attr( $utc[1] ); ?>" data-wpprog-tz="<?php echo esc_attr( $tzid ); ?>"><?php echo esc_html( $shown ); ?></td>
 							<?php endif; ?>
@@ -1036,14 +1150,15 @@ final class WP_Programmation {
 
 		$found = null;
 		foreach ( $events as $e ) {
-			$range = explode( '–', $e['heure_est'] );
-			if ( 2 !== count( $range ) ) {
+			$start = isset( $e['heure_est'] ) ? (string) $e['heure_est'] : '';
+			$end   = isset( $e['heure_est_fin'] ) ? (string) $e['heure_est_fin'] : '';
+			if ( '' === $start || '' === $end ) {
 				continue;
 			}
 
 			try {
-				$s = new DateTimeImmutable( $e['jour'] . ' ' . trim( $range[0] ) . ':00', $est );
-				$f = new DateTimeImmutable( self::end_date( $e ) . ' ' . trim( $range[1] ) . ':00', $est );
+				$s = new DateTimeImmutable( $e['jour'] . ' ' . $start . ':00', $est );
+				$f = new DateTimeImmutable( self::end_date( $e ) . ' ' . $end . ':00', $est );
 				// Backward compatibility: an end time earlier than the start time
 				// on the same date means the event ends the following day.
 				if ( $f <= $s ) {
