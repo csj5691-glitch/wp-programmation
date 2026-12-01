@@ -3,7 +3,7 @@
  * Plugin Name:       CSJ Programmation
  * Plugin URI:        https://github.com/csj5691-glitch/wp-programmation
  * Description:       Gestion de la programmation dans une table MySQL : formulaire d'administration, formulaire par shortcode, widget, import facultatif de données locales et calcul automatique de l'heure de Paris.
- * Version:           1.9.7
+ * Version:           1.9.8
  * Requires at least: 5.8
  * Requires PHP:      7.4
  * Author:            Klodd65
@@ -19,13 +19,13 @@ require_once __DIR__ . '/includes/class-share.php';
 
 final class WP_Programmation {
 
-	const VERSION   = '1.9.7';
+	const VERSION   = '1.9.8';
 	const SLUG      = 'csj-programmation';
 	const CAP       = 'manage_options';
 	const NONCE     = 'wp_programmation_nonce';
 	const ACTION    = 'wp_programmation_save';
 	const ZOOM      = 'https://zoom.us/j/2627121212';
-	const TZ_COOKIE = 'wpprog_tz';
+	const TZ_COOKIE = 'wpprog_tz_optin';
 
 	/** @var string|null */
 	private static $table = null;

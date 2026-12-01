@@ -10,7 +10,7 @@
 	 * replaced with the local time. If cookies are refused or Intl is missing,
 	 * the Eastern fallback stays visible.
 	 */
-	var COOKIE  = 'wpprog_tz';
+	var COOKIE  = 'wpprog_tz_optin';
 	var MAX_AGE = 31536000; // One year.
 
 	function readCookie() {
