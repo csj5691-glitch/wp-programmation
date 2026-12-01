@@ -112,24 +112,7 @@
 		el.textContent = text + ( zone ? ' ' + zone : '' );
 	}
 
-	function init() {
-		var stored   = readCookie();
-		var detected = detectTimezone();
-
-		if ( ! validTimezone( stored ) ) {
-			stored = '';
-		}
-
-		var tz = detected || stored;
-
-		/* The visitor must be able to store the cookie for local time to be used. */
-		if ( tz && tz !== stored && ! writeCookie( tz ) ) {
-			return;
-		}
-		if ( ! tz ) {
-			return;
-		}
-
+	function convert( tz ) {
 		var ranges = document.querySelectorAll( '.wpprog-visitor-time[data-wpprog-start][data-wpprog-end]' );
 		for ( var i = 0; i < ranges.length; i++ ) {
 			var startAt = ranges[ i ].getAttribute( 'data-wpprog-start' );
@@ -153,6 +136,51 @@
 			if ( text ) {
 				setTime( nows[ j ], text, tz, now );
 			}
+		}
+
+		/* Remove the opt-in buttons once the conversion is done. */
+		var buttons = document.querySelectorAll( '.wpprog-tz-optin' );
+		for ( var k = 0; k < buttons.length; k++ ) {
+			if ( buttons[ k ].parentNode ) {
+				buttons[ k ].parentNode.removeChild( buttons[ k ] );
+			}
+		}
+	}
+
+	function acceptTimezone() {
+		var tz = detectTimezone();
+		if ( ! tz ) {
+			return;
+		}
+		if ( ! writeCookie( tz ) ) {
+			return;
+		}
+		convert( tz );
+	}
+
+	function addOptInButton( container ) {
+		if ( ! container || container.querySelector( '.wpprog-tz-optin' ) ) {
+			return;
+		}
+		var btn = document.createElement( 'button' );
+		btn.type = 'button';
+		btn.className = 'wpprog-tz-optin';
+		btn.textContent = 'Afficher en mon heure';
+		btn.addEventListener( 'click', acceptTimezone );
+		container.appendChild( btn );
+	}
+
+	function init() {
+		var stored = readCookie();
+		if ( validTimezone( stored ) ) {
+			convert( stored );
+			return;
+		}
+
+		/* Opt-in: the visitor must click to store the timezone cookie. */
+		var cells = document.querySelectorAll( '.wpprog-visitor-time, .wpprog-visitor-now' );
+		for ( var i = 0; i < cells.length; i++ ) {
+			addOptInButton( cells[ i ] );
 		}
 	}
 

@@ -4,7 +4,7 @@ Tags: events, calendar, schedule, shortcode, widget
 Requires at least: 5.8
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.9.3
+Stable tag: 1.9.6
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -14,7 +14,7 @@ Manage meeting schedules in a MySQL table with an admin form, shortcodes and a w
 
 This plugin creates an empty MySQL table on activation (`{prefix}programmation_evenements`) and adds a **Programmation** admin page to add, edit and delete events. It uses the WordPress `DB_NAME`, `DB_USER`, `DB_PASSWORD` and `DB_HOST` constants through `$wpdb`: no database credentials are stored in the plugin.
 
-Fields: meeting name, start date and time, end date and time (Eastern), Paris time (calculated automatically with `America/Toronto` and `Europe/Paris`), topic, type (Normal or Service), room and link. An event may end on a different day.
+Fields: meeting name, start date and time, end date and time (Eastern), topic, type (Normal, Atélier, Service, Groupe de travail, Activité), room (physique, vidéoconférence, hybride), link. Visitor local time is shown on request via a button. An event may end on a different day.
 
 Shortcodes:
 
@@ -78,6 +78,15 @@ Directory images such as the icon and banner are not part of the plugin ZIP. The
 
 == Changelog ==
 
+= 1.9.6 =
+* Added UTC datetime columns `debut_utc` and `fin_utc`, populated automatically.
+
+= 1.9.5 =
+* Removed the Paris time column. Visitor local time is now opt-in: a button stores the timezone cookie and converts the cells.
+
+= 1.9.4 =
+* Added merged datetime columns `debut_est`, `fin_est`, `debut_paris`, `fin_paris`. Existing data is migrated automatically.
+
 = 1.9.3 =
 * Times are now stored with seconds (HH:MM:SS) in `heure_est`, `heure_est_fin`, `heure_paris` and `heure_paris_fin`.
 
@@ -127,6 +136,12 @@ Directory images such as the icon and banner are not part of the plugin ZIP. The
 * Initial release: empty MySQL table, admin form, shortcodes.
 
 == Upgrade Notice ==
+
+= 1.9.6 =
+UTC datetime columns are added and populated automatically. Update recommended.
+
+= 1.9.4 =
+Merged datetime columns are added and populated automatically. Update recommended.
 
 = 1.9.3 =
 Times are now stored with seconds. Existing events are migrated automatically. Update recommended.
