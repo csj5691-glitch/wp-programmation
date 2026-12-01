@@ -4,7 +4,7 @@ Tags: events, calendar, schedule, shortcode, widget
 Requires at least: 5.8
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.9.2
+Stable tag: 1.9.3
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -78,6 +78,9 @@ Directory images such as the icon and banner are not part of the plugin ZIP. The
 
 == Changelog ==
 
+= 1.9.3 =
+* Times are now stored with seconds (HH:MM:SS) in `heure_est`, `heure_est_fin`, `heure_paris` and `heure_paris_fin`.
+
 = 1.9.2 =
 * Storage split: `heure_est` and `heure_paris` now hold only the start time; end times are stored in `heure_est_fin` and `heure_paris_fin`. Existing data is migrated automatically.
 
@@ -124,6 +127,9 @@ Directory images such as the icon and banner are not part of the plugin ZIP. The
 * Initial release: empty MySQL table, admin form, shortcodes.
 
 == Upgrade Notice ==
+
+= 1.9.3 =
+Times are now stored with seconds. Existing events are migrated automatically. Update recommended.
 
 = 1.9.2 =
 The time columns are split into start and end times; existing events are migrated automatically. Update recommended.

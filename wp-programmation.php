@@ -3,7 +3,7 @@
  * Plugin Name:       CSJ Programmation
  * Plugin URI:        https://github.com/csj5691-glitch/wp-programmation
  * Description:       Gestion de la programmation dans une table MySQL : formulaire d'administration, formulaire par shortcode, widget, import facultatif de données locales et calcul automatique de l'heure de Paris.
- * Version:           1.9.2
+ * Version:           1.9.3
  * Requires at least: 5.8
  * Requires PHP:      7.4
  * Author:            Klodd65
@@ -19,7 +19,7 @@ require_once __DIR__ . '/includes/class-share.php';
 
 final class WP_Programmation {
 
-	const VERSION   = '1.9.2';
+	const VERSION   = '1.9.3';
 	const SLUG      = 'csj-programmation';
 	const CAP       = 'manage_options';
 	const NONCE     = 'wp_programmation_nonce';
@@ -126,13 +126,13 @@ final class WP_Programmation {
 			$data = array();
 			$est_parts = explode( '–', (string) $row['heure_est'] );
 			if ( 2 === count( $est_parts ) && '' === (string) $row['heure_est_fin'] ) {
-				$data['heure_est']     = trim( $est_parts[0] );
-				$data['heure_est_fin'] = trim( $est_parts[1] );
+				$data['heure_est']     = self::normalize_time( trim( $est_parts[0] ) );
+				$data['heure_est_fin'] = self::normalize_time( trim( $est_parts[1] ) );
 			}
 			$paris_parts = explode( '–', (string) $row['heure_paris'] );
 			if ( 2 === count( $paris_parts ) && '' === (string) $row['heure_paris_fin'] ) {
-				$data['heure_paris']     = trim( $paris_parts[0] );
-				$data['heure_paris_fin'] = trim( $paris_parts[1] );
+				$data['heure_paris']     = self::normalize_time( trim( $paris_parts[0] ) );
+				$data['heure_paris_fin'] = self::normalize_time( trim( $paris_parts[1] ) );
 			}
 			if ( empty( $data ) ) {
 				continue;
@@ -188,8 +188,8 @@ final class WP_Programmation {
 			$est     = new DateTimeZone( 'America/Toronto' );
 			$par     = new DateTimeZone( 'Europe/Paris' );
 			$end_day = self::valid_date( $jour_fin ) && $jour_fin > $jour ? $jour_fin : $jour;
-			$s       = new DateTimeImmutable( $jour . ' ' . $start . ':00', $est );
-			$e       = new DateTimeImmutable( $end_day . ' ' . $end . ':00', $est );
+			$s       = new DateTimeImmutable( $jour . ' ' . self::normalize_time( $start ), $est );
+			$e       = new DateTimeImmutable( $end_day . ' ' . self::normalize_time( $end ), $est );
 			if ( $e <= $s ) {
 				$e = $e->modify( '+1 day' );
 			}
@@ -243,8 +243,8 @@ final class WP_Programmation {
 		try {
 			$est = new DateTimeZone( 'America/Toronto' );
 			$utc = new DateTimeZone( 'UTC' );
-			$s   = new DateTimeImmutable( $jour . ' ' . $start . ':00', $est );
-			$e   = new DateTimeImmutable( $end_day . ' ' . $end . ':00', $est );
+			$s   = new DateTimeImmutable( $jour . ' ' . self::normalize_time( $start ), $est );
+			$e   = new DateTimeImmutable( $end_day . ' ' . self::normalize_time( $end ), $est );
 			if ( $e <= $s ) {
 				$e = $e->modify( '+1 day' );
 			}
@@ -316,8 +316,8 @@ final class WP_Programmation {
 		try {
 			$est = new DateTimeZone( 'America/Toronto' );
 			$utc = new DateTimeZone( 'UTC' );
-			$s   = new DateTimeImmutable( $jour . ' ' . $start . ':00', $est );
-			$e   = new DateTimeImmutable( $end_day . ' ' . $end . ':00', $est );
+			$s   = new DateTimeImmutable( $jour . ' ' . self::normalize_time( $start ), $est );
+			$e   = new DateTimeImmutable( $end_day . ' ' . self::normalize_time( $end ), $est );
 			if ( $e <= $s ) {
 				$e = $e->modify( '+1 day' );
 			}
@@ -358,7 +358,21 @@ final class WP_Programmation {
 	 * @return bool
 	 */
 	private static function valid_time( $v ) {
-		return (bool) preg_match( '/^([01]\d|2[0-3]):[0-5]\d$/', (string) $v );
+		return (bool) preg_match( '/^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/', (string) $v );
+	}
+
+	/**
+	 * Normalize a time value to HH:MM:SS.
+	 *
+	 * @param string $v
+	 * @return string
+	 */
+	private static function normalize_time( $v ) {
+		$v = trim( (string) $v );
+		if ( preg_match( '/^([01]\d|2[0-3]):[0-5]\d$/', $v ) ) {
+			$v .= ':00';
+		}
+		return $v;
 	}
 
 	/**
@@ -485,8 +499,8 @@ final class WP_Programmation {
 			$reunion    = isset( $_POST['reunion'] ) ? sanitize_text_field( wp_unslash( $_POST['reunion'] ) ) : '';
 			$jour       = isset( $_POST['jour'] ) ? sanitize_text_field( wp_unslash( $_POST['jour'] ) ) : '';
 			$jour_fin_r = isset( $_POST['jour_fin'] ) ? sanitize_text_field( wp_unslash( $_POST['jour_fin'] ) ) : '';
-			$start      = isset( $_POST['heure_debut'] ) ? sanitize_text_field( wp_unslash( $_POST['heure_debut'] ) ) : '';
-			$end        = isset( $_POST['heure_fin'] ) ? sanitize_text_field( wp_unslash( $_POST['heure_fin'] ) ) : '';
+			$start      = self::normalize_time( isset( $_POST['heure_debut'] ) ? sanitize_text_field( wp_unslash( $_POST['heure_debut'] ) ) : '' );
+			$end        = self::normalize_time( isset( $_POST['heure_fin'] ) ? sanitize_text_field( wp_unslash( $_POST['heure_fin'] ) ) : '' );
 			$jour_fin   = $jour;
 
 			// Older cached forms do not submit jour_fin: default to the start date.
@@ -611,12 +625,12 @@ final class WP_Programmation {
 			$jour_fin = isset( $r['jour_fin'] ) && self::valid_date( $r['jour_fin'] ) && $r['jour_fin'] >= $r['jour'] ? $r['jour_fin'] : $r['jour'];
 
 			$est_parts = explode( '–', (string) $r['heure_est'] );
-			$est_start = isset( $est_parts[0] ) ? trim( $est_parts[0] ) : '';
-			$est_end   = isset( $est_parts[1] ) ? trim( $est_parts[1] ) : $est_start;
+			$est_start = self::normalize_time( isset( $est_parts[0] ) ? trim( $est_parts[0] ) : '' );
+			$est_end   = self::normalize_time( isset( $est_parts[1] ) ? trim( $est_parts[1] ) : $est_start );
 
 			$paris_parts = explode( '–', isset( $r['heure_paris'] ) ? (string) $r['heure_paris'] : '' );
-			$paris_start = isset( $paris_parts[0] ) ? trim( $paris_parts[0] ) : '';
-			$paris_end   = isset( $paris_parts[1] ) ? trim( $paris_parts[1] ) : $paris_start;
+			$paris_start = self::normalize_time( isset( $paris_parts[0] ) ? trim( $paris_parts[0] ) : '' );
+			$paris_end   = self::normalize_time( isset( $paris_parts[1] ) ? trim( $paris_parts[1] ) : $paris_start );
 
 			$data = array(
 				'reunion'          => sanitize_text_field( $r['reunion'] ),
@@ -869,8 +883,8 @@ final class WP_Programmation {
 		$reunion    = isset( $_POST['reunion'] ) ? sanitize_text_field( wp_unslash( $_POST['reunion'] ) ) : '';
 		$jour       = isset( $_POST['jour'] ) ? sanitize_text_field( wp_unslash( $_POST['jour'] ) ) : '';
 		$jour_fin_r = isset( $_POST['jour_fin'] ) ? sanitize_text_field( wp_unslash( $_POST['jour_fin'] ) ) : '';
-		$start      = isset( $_POST['heure_debut'] ) ? sanitize_text_field( wp_unslash( $_POST['heure_debut'] ) ) : '';
-		$end        = isset( $_POST['heure_fin'] ) ? sanitize_text_field( wp_unslash( $_POST['heure_fin'] ) ) : '';
+		$start      = self::normalize_time( isset( $_POST['heure_debut'] ) ? sanitize_text_field( wp_unslash( $_POST['heure_debut'] ) ) : '' );
+		$end        = self::normalize_time( isset( $_POST['heure_fin'] ) ? sanitize_text_field( wp_unslash( $_POST['heure_fin'] ) ) : '' );
 		$jour_fin   = $jour;
 
 		// Older cached forms do not submit jour_fin: default to the start date.
@@ -1157,8 +1171,8 @@ final class WP_Programmation {
 			}
 
 			try {
-				$s = new DateTimeImmutable( $e['jour'] . ' ' . $start . ':00', $est );
-				$f = new DateTimeImmutable( self::end_date( $e ) . ' ' . $end . ':00', $est );
+				$s = new DateTimeImmutable( $e['jour'] . ' ' . $start, $est );
+				$f = new DateTimeImmutable( self::end_date( $e ) . ' ' . $end, $est );
 				// Backward compatibility: an end time earlier than the start time
 				// on the same date means the event ends the following day.
 				if ( $f <= $s ) {
