@@ -4,7 +4,7 @@ Tags: events, calendar, schedule, shortcode, widget
 Requires at least: 5.8
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.9.9
+Stable tag: 1.9.10
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -77,6 +77,9 @@ A shortcode is registered with `add_shortcode()` and its callback returns an HTM
 Directory images such as the icon and banner are not part of the plugin ZIP. They are uploaded separately to the WordPress.org SVN `assets` directory after approval, as required by the directory guidelines.
 
 == Changelog ==
+
+= 1.9.10 =
+* Fixed initialization with LiteSpeed Cache: the opt-in button now loads on window load instead of DOMContentLoaded.
 
 = 1.9.9 =
 * UTC time is now shown alone by default. After opt-in, the same cell is replaced by the visitor's local time.

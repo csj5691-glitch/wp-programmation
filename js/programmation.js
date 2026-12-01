@@ -199,7 +199,7 @@
 	}
 
 	if ( 'loading' === document.readyState ) {
-		document.addEventListener( 'DOMContentLoaded', init );
+		window.addEventListener( 'load', init );
 	} else {
 		init();
 	}
