@@ -3,7 +3,7 @@
  * Plugin Name:       CSJ Programmation
  * Plugin URI:        https://github.com/csj5691-glitch/wp-programmation
  * Description:       Gestion de la programmation dans une table MySQL : formulaire d'administration, formulaire par shortcode, widget, import facultatif de données locales et calcul automatique de l'heure de Paris.
- * Version:           1.9.11
+ * Version:           1.9.12
  * Requires at least: 5.8
  * Requires PHP:      7.4
  * Author:            Klodd65
@@ -19,7 +19,7 @@ require_once __DIR__ . '/includes/class-share.php';
 
 final class WP_Programmation {
 
-	const VERSION   = '1.9.11';
+	const VERSION   = '1.9.12';
 	const SLUG      = 'csj-programmation';
 	const CAP       = 'manage_options';
 	const NONCE     = 'wp_programmation_nonce';
@@ -75,12 +75,6 @@ final class WP_Programmation {
 			reunion varchar(255) NOT NULL,
 			jour date NOT NULL,
 			jour_fin date NULL,
-			heure_est varchar(10) NOT NULL,
-			heure_est_fin varchar(10) NOT NULL DEFAULT '',
-			heure_paris varchar(10) NOT NULL,
-			heure_paris_fin varchar(10) NOT NULL DEFAULT '',
-			debut_est datetime NULL,
-			fin_est datetime NULL,
 			debut_utc datetime NULL,
 			fin_utc datetime NULL,
 			thematique text NULL,
@@ -112,75 +106,85 @@ final class WP_Programmation {
 	}
 
 	/**
-	 * Split the legacy "HH:MM–HH:MM" ranges into separate columns.
+	 * Migrate legacy Eastern/Paris columns to UTC, then drop them.
 	 *
 	 * @return void
 	 */
 	private static function migrate_legacy_data() {
 		global $wpdb;
-		$table = self::table();
-
-		$wpdb->query( "UPDATE {$table} SET jour_fin = jour WHERE jour_fin IS NULL" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,PluginCheck.Security.DirectDB.UnescapedDBParameter -- Custom table name comes from $wpdb->prefix; no user input.
-
-		$rows = $wpdb->get_results( "SELECT id, heure_est, heure_paris, heure_est_fin, heure_paris_fin FROM {$table}", ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Custom table name comes from $wpdb->prefix; by design.
-		if ( ! is_array( $rows ) ) {
+		$table   = self::table();
+		$columns = $wpdb->get_col( "SHOW COLUMNS FROM {$table}" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,PluginCheck.Security.DirectDB.UnescapedDBParameter -- Custom table name comes from $wpdb->prefix; no user input.
+		if ( ! is_array( $columns ) ) {
 			return;
 		}
 
-		foreach ( $rows as $row ) {
-			$data = array();
-			$est_parts = explode( '–', (string) $row['heure_est'] );
-			if ( 2 === count( $est_parts ) && '' === (string) $row['heure_est_fin'] ) {
-				$data['heure_est']     = self::normalize_time( trim( $est_parts[0] ) );
-				$data['heure_est_fin'] = self::normalize_time( trim( $est_parts[1] ) );
+		$legacy = array( 'heure_est', 'heure_est_fin', 'heure_paris', 'heure_paris_fin', 'debut_est', 'fin_est' );
+		$has_legacy = false;
+		foreach ( $legacy as $column ) {
+			if ( in_array( $column, $columns, true ) ) {
+				$has_legacy = true;
+				break;
 			}
-			$paris_parts = explode( '–', (string) $row['heure_paris'] );
-			if ( 2 === count( $paris_parts ) && '' === (string) $row['heure_paris_fin'] ) {
-				$data['heure_paris']     = self::normalize_time( trim( $paris_parts[0] ) );
-				$data['heure_paris_fin'] = self::normalize_time( trim( $paris_parts[1] ) );
-			}
-			if ( empty( $data ) ) {
-				continue;
-			}
-			$wpdb->update( $table, $data, array( 'id' => (int) $row['id'] ), array_fill( 0, count( $data ), '%s' ), array( '%d' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table via $wpdb; by design.
 		}
 
-	// Populate merged datetime columns from the legacy date/time fields.
-	global $wpdb;
-	$table2 = self::table();
-	$rows2 = $wpdb->get_results( "SELECT id, jour, jour_fin, heure_est, heure_est_fin, debut_est FROM {$table2}", ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Custom table name comes from $wpdb->prefix; by design.
-	if ( is_array( $rows2 ) ) {
-		$est_tz = new DateTimeZone( 'America/Toronto' );
-		$par_tz = new DateTimeZone( 'Europe/Paris' );
-		foreach ( $rows2 as $row ) {
-			if ( ! empty( $row['debut_est'] ) ) {
-				continue;
-			}
-			$jour = isset( $row['jour'] ) ? (string) $row['jour'] : '';
-			$jour_fin = self::valid_date( isset( $row['jour_fin'] ) ? $row['jour_fin'] : '' ) ? (string) $row['jour_fin'] : $jour;
-			$start = isset( $row['heure_est'] ) ? (string) $row['heure_est'] : '';
-			$end   = isset( $row['heure_est_fin'] ) ? (string) $row['heure_est_fin'] : $start;
-			if ( '' === $start ) {
-				continue;
-			}
-			try {
-				$s = new DateTimeImmutable( $jour . ' ' . self::normalize_time( $start ), $est_tz );
-				$e = new DateTimeImmutable( $jour_fin . ' ' . self::normalize_time( $end ), $est_tz );
-				if ( $e <= $s ) {
-					$e = $e->modify( '+1 day' );
+		if ( $has_legacy ) {
+			$rows = $wpdb->get_results( "SELECT * FROM {$table}", ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,PluginCheck.Security.DirectDB.UnescapedDBParameter -- Custom table name comes from $wpdb->prefix; by design.
+			$est_tz = new DateTimeZone( 'America/Toronto' );
+			$utc_tz = new DateTimeZone( 'UTC' );
+			if ( is_array( $rows ) ) {
+				foreach ( $rows as $row ) {
+					if ( ! empty( $row['debut_utc'] ) ) {
+						continue;
+					}
+					$jour     = isset( $row['jour'] ) ? (string) $row['jour'] : '';
+					$jour_fin = self::valid_date( isset( $row['jour_fin'] ) ? $row['jour_fin'] : '' ) ? (string) $row['jour_fin'] : $jour;
+					$start    = isset( $row['heure_est'] ) ? (string) $row['heure_est'] : '';
+					$end      = isset( $row['heure_est_fin'] ) ? (string) $row['heure_est_fin'] : '';
+					if ( '' !== $start && false !== strpos( $start, '–' ) ) {
+						$parts = explode( '–', $start );
+						$start = trim( $parts[0] );
+						if ( '' === $end && isset( $parts[1] ) ) {
+							$end = trim( $parts[1] );
+						}
+					}
+					if ( '' === $start ) {
+						continue;
+					}
+					if ( '' === $end ) {
+						$end = $start;
+					}
+					try {
+						if ( ! empty( $row['debut_est'] ) ) {
+							$s = new DateTimeImmutable( $row['debut_est'], $est_tz );
+						} else {
+							$s = new DateTimeImmutable( $jour . ' ' . self::normalize_time( $start ), $est_tz );
+						}
+						if ( ! empty( $row['fin_est'] ) ) {
+							$e = new DateTimeImmutable( $row['fin_est'], $est_tz );
+						} else {
+							$e = new DateTimeImmutable( $jour_fin . ' ' . self::normalize_time( $end ), $est_tz );
+						}
+						if ( $e <= $s ) {
+							$e = $e->modify( '+1 day' );
+						}
+						$data = array(
+							'jour'      => $s->setTimezone( $utc_tz )->format( 'Y-m-d' ),
+							'jour_fin'  => $e->setTimezone( $utc_tz )->format( 'Y-m-d' ),
+							'debut_utc' => $s->setTimezone( $utc_tz )->format( 'Y-m-d H:i:s' ),
+							'fin_utc'   => $e->setTimezone( $utc_tz )->format( 'Y-m-d H:i:s' ),
+						);
+						$wpdb->update( $table, $data, array( 'id' => (int) $row['id'] ), array( '%s', '%s', '%s', '%s' ), array( '%d' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table via $wpdb; by design.
+					} catch ( Exception $ex ) {
+						continue;
+					}
 				}
-				$utc_tz = new DateTimeZone( 'UTC' );
-				$data = array(
-					'debut_est'   => $s->format( 'Y-m-d H:i:s' ),
-					'fin_est'     => $e->format( 'Y-m-d H:i:s' ),
-					'debut_utc'   => $s->setTimezone( $utc_tz )->format( 'Y-m-d H:i:s' ),
-					'fin_utc'     => $e->setTimezone( $utc_tz )->format( 'Y-m-d H:i:s' ),
-				);
-				$wpdb->update( $table2, $data, array( 'id' => (int) $row['id'] ), array( '%s', '%s', '%s', '%s' ), array( '%d' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table via $wpdb; by design.
-			} catch ( Exception $ex ) {
-				continue;
 			}
 		}
+
+		foreach ( $legacy as $column ) {
+			if ( in_array( $column, $columns, true ) ) {
+				$wpdb->query( "ALTER TABLE {$table} DROP COLUMN {$column}" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,PluginCheck.Security.DirectDB.UnescapedDBParameter -- Custom table name and fixed column names; no user input.
+			}
 		}
 	}
 
@@ -190,7 +194,7 @@ final class WP_Programmation {
 	private static function events() {
 		global $wpdb;
 		$table = self::table();
-		$rows  = $wpdb->get_results( "SELECT * FROM {$table} ORDER BY jour ASC, heure_est ASC, id ASC", ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Custom table name comes from $wpdb->prefix; by design.
+		$rows  = $wpdb->get_results( "SELECT * FROM {$table} ORDER BY jour ASC, debut_utc ASC, id ASC", ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Custom table name comes from $wpdb->prefix; by design.
 		return is_array( $rows ) ? $rows : array();
 	}
 
@@ -347,45 +351,20 @@ final class WP_Programmation {
 	private static function utc_range_event( $event ) {
 		$start_utc = isset( $event['debut_utc'] ) ? (string) $event['debut_utc'] : '';
 		$end_utc   = isset( $event['fin_utc'] ) ? (string) $event['fin_utc'] : '';
-
-		if ( '' !== $start_utc && '' !== $end_utc ) {
-			try {
-				$s = new DateTimeImmutable( $start_utc, new DateTimeZone( 'UTC' ) );
-				$e = new DateTimeImmutable( $end_utc, new DateTimeZone( 'UTC' ) );
-				if ( $e <= $s ) {
-					$e = $e->modify( '+1 day' );
-				}
-				return array(
-					$s->format( 'Y-m-d\TH:i:s\Z' ),
-					$e->format( 'Y-m-d\TH:i:s\Z' ),
-				);
-			} catch ( Exception $ex ) {
-			}
-		}
-
-		// Fallback for rows created before 1.9.6.
-		$jour     = isset( $event['jour'] ) ? (string) $event['jour'] : '';
-		$end_day  = self::end_date( $event );
-		$start    = isset( $event['heure_est'] ) ? (string) $event['heure_est'] : '';
-		$end      = isset( $event['heure_est_fin'] ) ? (string) $event['heure_est_fin'] : '';
-		if ( '' === $end ) {
-			$end = $start;
-		}
-		if ( ! self::valid_date( $jour ) || ! self::valid_time( $start ) || ! self::valid_time( $end ) ) {
+		if ( '' === $start_utc || '' === $end_utc ) {
 			return array( '', '' );
 		}
 
 		try {
-			$est = new DateTimeZone( 'America/Toronto' );
 			$utc = new DateTimeZone( 'UTC' );
-			$s   = new DateTimeImmutable( $jour . ' ' . self::normalize_time( $start ), $est );
-			$e   = new DateTimeImmutable( $end_day . ' ' . self::normalize_time( $end ), $est );
+			$s = new DateTimeImmutable( $start_utc, $utc );
+			$e = new DateTimeImmutable( $end_utc, $utc );
 			if ( $e <= $s ) {
 				$e = $e->modify( '+1 day' );
 			}
 			return array(
-				$s->setTimezone( $utc )->format( 'Y-m-d\TH:i:s\Z' ),
-				$e->setTimezone( $utc )->format( 'Y-m-d\TH:i:s\Z' ),
+				$s->format( 'Y-m-d\TH:i:s\Z' ),
+				$e->format( 'Y-m-d\TH:i:s\Z' ),
 			);
 		} catch ( Exception $ex ) {
 			return array( '', '' );
@@ -470,6 +449,28 @@ final class WP_Programmation {
 		$jour = isset( $event['jour'] ) ? (string) $event['jour'] : '';
 		$fin  = self::end_date( $event );
 		return $fin !== $jour ? $jour . ' → ' . $fin : $jour;
+	}
+
+	/**
+	 * UTC time range label for an event.
+	 *
+	 * @param array $event
+	 * @return string
+	 */
+	public static function utc_time_label( $event ) {
+		if ( empty( $event['debut_utc'] ) ) {
+			return '';
+		}
+		try {
+			$utc = new DateTimeZone( 'UTC' );
+			$label = ( new DateTimeImmutable( $event['debut_utc'], $utc ) )->format( 'H:i' );
+			if ( ! empty( $event['fin_utc'] ) ) {
+				$label .= '–' . ( new DateTimeImmutable( $event['fin_utc'], $utc ) )->format( 'H:i' );
+			}
+			return $label;
+		} catch ( Exception $ex ) {
+			return '';
+		}
 	}
 
 	/**
@@ -600,7 +601,7 @@ final class WP_Programmation {
 				$themat = isset( $_POST['thematique'] ) ? sanitize_textarea_field( wp_unslash( $_POST['thematique'] ) ) : '';
 
 				$est_tz = new DateTimeZone( 'America/Toronto' );
-				$par_tz = new DateTimeZone( 'Europe/Paris' );
+				$utc_tz = new DateTimeZone( 'UTC' );
 				$s = new DateTimeImmutable( $jour . ' ' . $start, $est_tz );
 				$e = new DateTimeImmutable( $jour_fin . ' ' . $end, $est_tz );
 				if ( $e <= $s ) {
@@ -608,16 +609,10 @@ final class WP_Programmation {
 				}
 				$data = array(
 					'reunion'          => $reunion,
-					'jour'             => $jour,
-					'jour_fin'         => $jour_fin,
-					'heure_est'        => $start,
-					'heure_est_fin'    => $end,
-					'heure_paris'      => $s->setTimezone( $par_tz )->format( 'H:i:s' ),
-					'heure_paris_fin'  => $e->setTimezone( $par_tz )->format( 'H:i:s' ),
-					'debut_est'        => $s->format( 'Y-m-d H:i:s' ),
-					'fin_est'          => $e->format( 'Y-m-d H:i:s' ),
-					'debut_utc'        => $s->setTimezone( new DateTimeZone( 'UTC' ) )->format( 'Y-m-d H:i:s' ),
-					'fin_utc'          => $e->setTimezone( new DateTimeZone( 'UTC' ) )->format( 'Y-m-d H:i:s' ),
+					'jour'             => $s->setTimezone( $utc_tz )->format( 'Y-m-d' ),
+					'jour_fin'         => $e->setTimezone( $utc_tz )->format( 'Y-m-d' ),
+					'debut_utc'        => $s->setTimezone( $utc_tz )->format( 'Y-m-d H:i:s' ),
+					'fin_utc'          => $e->setTimezone( $utc_tz )->format( 'Y-m-d H:i:s' ),
 					'thematique'  => $themat,
 					'type'        => $type,
 					'salle'       => $salle,
@@ -701,51 +696,41 @@ final class WP_Programmation {
 			if ( ! isset( $r['reunion'], $r['jour'], $r['heure_est'] ) ) {
 				continue;
 			}
-			$id = $wpdb->get_var( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Custom table name comes from $wpdb->prefix; by design.
-				$wpdb->prepare(
-					"SELECT id FROM {$table} WHERE jour = %s AND reunion = %s AND heure_est = %s LIMIT 1", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table name from $wpdb->prefix; values use %s placeholders.
-					$r['jour'],
-					$r['reunion'],
-					$r['heure_est']
-				)
-			);
-
 			$jour_fin = isset( $r['jour_fin'] ) && self::valid_date( $r['jour_fin'] ) && $r['jour_fin'] >= $r['jour'] ? $r['jour_fin'] : $r['jour'];
 
 			$est_parts = explode( '–', (string) $r['heure_est'] );
 			$est_start = self::normalize_time( isset( $est_parts[0] ) ? trim( $est_parts[0] ) : '' );
 			$est_end   = self::normalize_time( isset( $est_parts[1] ) ? trim( $est_parts[1] ) : $est_start );
 
-			$paris_parts = explode( '–', isset( $r['heure_paris'] ) ? (string) $r['heure_paris'] : '' );
-			$paris_start = self::normalize_time( isset( $paris_parts[0] ) ? trim( $paris_parts[0] ) : '' );
-			$paris_end   = self::normalize_time( isset( $paris_parts[1] ) ? trim( $paris_parts[1] ) : $paris_start );
-
 			$est_tz = new DateTimeZone( 'America/Toronto' );
-			$par_tz = new DateTimeZone( 'Europe/Paris' );
+			$utc_tz = new DateTimeZone( 'UTC' );
 			try {
 				$s = new DateTimeImmutable( $r['jour'] . ' ' . $est_start, $est_tz );
 				$e = new DateTimeImmutable( $jour_fin . ' ' . $est_end, $est_tz );
 				if ( $e <= $s ) { $e = $e->modify( '+1 day' ); }
-				$debut_est   = $s->format( 'Y-m-d H:i:s' );
-				$fin_est     = $e->format( 'Y-m-d H:i:s' );
-				$debut_paris = $s->setTimezone( $par_tz )->format( 'Y-m-d H:i:s' );
-				$fin_paris   = $e->setTimezone( $par_tz )->format( 'Y-m-d H:i:s' );
+				$debut_utc = $s->setTimezone( $utc_tz )->format( 'Y-m-d H:i:s' );
+				$fin_utc   = $e->setTimezone( $utc_tz )->format( 'Y-m-d H:i:s' );
+				$jour_utc  = $s->setTimezone( $utc_tz )->format( 'Y-m-d' );
+				$jour_fin_utc = $e->setTimezone( $utc_tz )->format( 'Y-m-d' );
 			} catch ( Exception $ex ) {
-				$debut_est = $fin_est = $debut_paris = $fin_paris = '';
+				continue;
 			}
+
+			$id = $wpdb->get_var( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Custom table name comes from $wpdb->prefix; by design.
+				$wpdb->prepare(
+					"SELECT id FROM {$table} WHERE jour = %s AND reunion = %s AND TIME(debut_utc) = TIME(%s) LIMIT 1", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table name from $wpdb->prefix; values use %s placeholders.
+					$jour_utc,
+					$r['reunion'],
+					$debut_utc
+				)
+			);
 
 			$data = array(
 				'reunion'          => sanitize_text_field( $r['reunion'] ),
-				'jour'             => sanitize_text_field( $r['jour'] ),
-				'jour_fin'         => sanitize_text_field( $jour_fin ),
-				'heure_est'        => sanitize_text_field( $est_start ),
-				'heure_est_fin'    => sanitize_text_field( $est_end ),
-				'heure_paris'      => sanitize_text_field( $paris_start ),
-				'heure_paris_fin'  => sanitize_text_field( $paris_end ),
-				'debut_est'        => $debut_est,
-				'fin_est'          => $fin_est,
-				'debut_utc'        => ( '' !== $debut_est ) ? ( new DateTime( $debut_est, new DateTimeZone( 'America/Toronto' ) ) )->setTimezone( new DateTimeZone( 'UTC' ) )->format( 'Y-m-d H:i:s' ) : '',
-				'fin_utc'          => ( '' !== $fin_est ) ? ( new DateTime( $fin_est, new DateTimeZone( 'America/Toronto' ) ) )->setTimezone( new DateTimeZone( 'UTC' ) )->format( 'Y-m-d H:i:s' ) : '',
+				'jour'             => $jour_utc,
+				'jour_fin'         => $jour_fin_utc,
+				'debut_utc'        => $debut_utc,
+				'fin_utc'          => $fin_utc,
 				'thematique'  => sanitize_textarea_field( isset( $r['thematique'] ) ? $r['thematique'] : '' ),
 				'type'        => self::allowed_type( isset( $r['type'] ) ? $r['type'] : 'Normal' ),
 				'salle'       => sanitize_text_field( isset( $r['salle'] ) ? $r['salle'] : '' ),
@@ -785,12 +770,22 @@ final class WP_Programmation {
 
 		$start = '';
 		$end   = '';
-		if ( $edit && isset( $edit['heure_est'] ) ) {
-			$parts = explode( '–', $edit['heure_est'] );
-			$start = isset( $parts[0] ) ? $parts[0] : '';
-			$end   = isset( $parts[1] ) ? $parts[1] : '';
+		$edit_jour = '';
+		$edit_jour_fin = '';
+		if ( $edit && ! empty( $edit['debut_utc'] ) ) {
+			try {
+				$est = new DateTimeZone( 'America/Toronto' );
+				$utc = new DateTimeZone( 'UTC' );
+				$s = ( new DateTimeImmutable( $edit['debut_utc'], $utc ) )->setTimezone( $est );
+				$e = ( new DateTimeImmutable( $edit['fin_utc'], $utc ) )->setTimezone( $est );
+				$edit_jour = $s->format( 'Y-m-d' );
+				$edit_jour_fin = $e->format( 'Y-m-d' );
+				$start = $s->format( 'H:i:s' );
+				$end = $e->format( 'H:i:s' );
+			} catch ( Exception $ex ) {
+			}
 		}
-		$end_day = $edit ? self::end_date( $edit ) : '';
+		$end_day = $edit_jour_fin;
 		?>
 		<div class="wrap wpprog-admin">
 			<h1>Programmation</h1>
@@ -821,7 +816,7 @@ final class WP_Programmation {
 						<tr>
 							<th scope="row"><label for="wpprog_jour">Début (heure de l’Est)</label></th>
 							<td>
-								<input type="date" id="wpprog_jour" name="jour" required value="<?php echo esc_attr( $v( 'jour' ) ); ?>" />
+								<input type="date" id="wpprog_jour" name="jour" required value="<?php echo esc_attr( $edit_jour ); ?>" />
 								<span class="wpprog-sep">à</span>
 								<input type="time" id="wpprog_heure_debut" name="heure_debut" required value="<?php echo esc_attr( $start ); ?>" />
 							</td>
@@ -883,8 +878,7 @@ final class WP_Programmation {
 						<tr>
 							<th>Réunion</th>
 							<th>Jour</th>
-							<th>Heure (Est)</th>
-							<th>Heure (Paris)</th>
+							<th>Heure (UTC)</th>
 							<th>Thématique</th>
 							<th>Type</th>
 							<th>Salle</th>
@@ -898,8 +892,7 @@ final class WP_Programmation {
 							<tr>
 								<td><?php echo esc_html( $e['reunion'] ); ?></td>
 								<td><?php echo esc_html( self::day_label( $e ) ); ?></td>
-								<td><?php echo esc_html( $e['heure_est'] ); ?></td>
-								<td><?php echo esc_html( $e['heure_paris'] ); ?></td>
+								<td><?php echo esc_html( self::utc_time_label( $e ) ); ?></td>
 								<td><?php echo esc_html( $e['thematique'] ); ?></td>
 								<td><?php echo esc_html( $e['type'] ); ?></td>
 								<td><?php echo esc_html( $e['salle'] ); ?></td>
@@ -1017,7 +1010,7 @@ final class WP_Programmation {
 		$themat = isset( $_POST['thematique'] ) ? sanitize_textarea_field( wp_unslash( $_POST['thematique'] ) ) : '';
 
 		$est_tz = new DateTimeZone( 'America/Toronto' );
-		$par_tz = new DateTimeZone( 'Europe/Paris' );
+		$utc_tz = new DateTimeZone( 'UTC' );
 		$s = new DateTimeImmutable( $jour . ' ' . $start, $est_tz );
 		$e = new DateTimeImmutable( $jour_fin . ' ' . $end, $est_tz );
 		if ( $e <= $s ) {
@@ -1025,16 +1018,10 @@ final class WP_Programmation {
 		}
 		$data = array(
 			'reunion'          => $reunion,
-			'jour'             => $jour,
-			'jour_fin'         => $jour_fin,
-			'heure_est'        => $start,
-			'heure_est_fin'    => $end,
-			'heure_paris'      => $s->setTimezone( $par_tz )->format( 'H:i:s' ),
-			'heure_paris_fin'  => $e->setTimezone( $par_tz )->format( 'H:i:s' ),
-			'debut_est'        => $s->format( 'Y-m-d H:i:s' ),
-			'fin_est'          => $e->format( 'Y-m-d H:i:s' ),
-			'debut_utc'        => $s->setTimezone( new DateTimeZone( 'UTC' ) )->format( 'Y-m-d H:i:s' ),
-			'fin_utc'          => $e->setTimezone( new DateTimeZone( 'UTC' ) )->format( 'Y-m-d H:i:s' ),
+			'jour'             => $s->setTimezone( $utc_tz )->format( 'Y-m-d' ),
+			'jour_fin'         => $e->setTimezone( $utc_tz )->format( 'Y-m-d' ),
+			'debut_utc'        => $s->setTimezone( $utc_tz )->format( 'Y-m-d H:i:s' ),
+			'fin_utc'          => $e->setTimezone( $utc_tz )->format( 'Y-m-d H:i:s' ),
 			'thematique'  => $themat,
 			'type'        => $type,
 			'salle'       => $salle,
@@ -1216,23 +1203,9 @@ final class WP_Programmation {
 				<tbody>
 					<?php foreach ( $events as $e ) : ?>
 						<?php
-						$end_day = self::end_date( $e );
 						$utc     = self::utc_range_event( $e );
 						$local   = '' === $tzid ? array( '', '' ) : self::visitor_range_event( $e, $tzid );
-						$est_range = $e['heure_est'] . ( '' !== $e['heure_est_fin'] && $e['heure_est_fin'] !== $e['heure_est'] ? '–' . $e['heure_est_fin'] : '' );
-						$utc_range = '';
-						if ( ! empty( $e['debut_utc'] ) ) {
-							try {
-								$utc_range = ( new DateTimeImmutable( $e['debut_utc'], new DateTimeZone( 'UTC' ) ) )->format( 'H:i' );
-								if ( ! empty( $e['fin_utc'] ) ) {
-									$utc_range .= '–' . ( new DateTimeImmutable( $e['fin_utc'], new DateTimeZone( 'UTC' ) ) )->format( 'H:i' );
-								}
-							} catch ( Exception $ex ) {
-								$utc_range = $est_range;
-							}
-						} else {
-							$utc_range = $est_range;
-						}
+						$utc_range = self::utc_time_label( $e );
 						$shown   = '' !== $local[0] ? $local[0] . '–' . $local[1] : $utc_range;
 						?>
 						<tr id="wpprog-event-<?php echo esc_attr( (int) $e['id'] ); ?>">
@@ -1276,25 +1249,20 @@ final class WP_Programmation {
 		}
 
 		try {
-			$est = new DateTimeZone( 'America/Toronto' );
-			$now = new DateTimeImmutable( 'now', $est );
+			$utc = new DateTimeZone( 'UTC' );
+			$now = new DateTimeImmutable( 'now', $utc );
 		} catch ( Exception $ex ) {
 			return '';
 		}
 
 		$found = null;
 		foreach ( $events as $e ) {
-			$start = isset( $e['heure_est'] ) ? (string) $e['heure_est'] : '';
-			$end   = isset( $e['heure_est_fin'] ) ? (string) $e['heure_est_fin'] : '';
-			if ( '' === $start || '' === $end ) {
+			if ( empty( $e['debut_utc'] ) || empty( $e['fin_utc'] ) ) {
 				continue;
 			}
-
 			try {
-				$s = new DateTimeImmutable( $e['jour'] . ' ' . $start, $est );
-				$f = new DateTimeImmutable( self::end_date( $e ) . ' ' . $end, $est );
-				// Backward compatibility: an end time earlier than the start time
-				// on the same date means the event ends the following day.
+				$s = new DateTimeImmutable( $e['debut_utc'], $utc );
+				$f = new DateTimeImmutable( $e['fin_utc'], $utc );
 				if ( $f <= $s ) {
 					$f = $f->modify( '+1 day' );
 				}

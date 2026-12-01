@@ -293,31 +293,21 @@ final class WP_Programmation_Share {
 	 */
 	public static function build_ics( $event ) {
 		$title = html_entity_decode( isset( $event['reunion'] ) ? $event['reunion'] : '', ENT_QUOTES, 'UTF-8' );
-		$date  = isset( $event['jour'] ) ? (string) $event['jour'] : '';
-		$end_date = isset( $event['jour_fin'] ) && preg_match( '/^\d{4}-\d{2}-\d{2}$/', (string) $event['jour_fin'] )
-			? (string) $event['jour_fin']
-			: $date;
-		$start_time = isset( $event['heure_est'] ) ? (string) $event['heure_est'] : '';
-		$end_time   = isset( $event['heure_est_fin'] ) ? (string) $event['heure_est_fin'] : '';
-		if ( preg_match( '/^([01]\d|2[0-3]):[0-5]\d$/', $start_time ) ) {
-			$start_time .= ':00';
-		}
-		if ( preg_match( '/^([01]\d|2[0-3]):[0-5]\d$/', $end_time ) ) {
-			$end_time .= ':00';
-		}
-		$tz    = new DateTimeZone( 'America/Toronto' );
+		$start_utc = isset( $event['debut_utc'] ) ? (string) $event['debut_utc'] : '';
+		$end_utc   = isset( $event['fin_utc'] ) ? (string) $event['fin_utc'] : '';
 
 		$start = '';
 		$end   = '';
-		if ( preg_match( '/^\d{4}-\d{2}-\d{2}$/', $date ) && '' !== $start_time && '' !== $end_time ) {
+		if ( '' !== $start_utc && '' !== $end_utc ) {
 			try {
-				$s = new DateTimeImmutable( $date . ' ' . $start_time, $tz );
-				$e = new DateTimeImmutable( $end_date . ' ' . $end_time, $tz );
+				$utc = new DateTimeZone( 'UTC' );
+				$s = new DateTimeImmutable( $start_utc, $utc );
+				$e = new DateTimeImmutable( $end_utc, $utc );
 				if ( $e <= $s ) {
 					$e = $e->modify( '+1 day' );
 				}
-				$start = 'DTSTART;TZID=America/Toronto:' . $s->format( 'Ymd\THis' ) . "\r\n";
-				$end   = 'DTEND;TZID=America/Toronto:' . $e->format( 'Ymd\THis' ) . "\r\n";
+				$start = 'DTSTART:' . $s->format( 'Ymd\THis\Z' ) . "\r\n";
+				$end   = 'DTEND:' . $e->format( 'Ymd\THis\Z' ) . "\r\n";
 			} catch ( Exception $ex ) {
 				$start = '';
 				$end   = '';
