@@ -3,7 +3,7 @@
  * Plugin Name:       CSJ Programmation
  * Plugin URI:        https://github.com/csj5691-glitch/wp-programmation
  * Description:       Gestion de la programmation dans une table MySQL : formulaire d'administration, formulaire par shortcode, widget, import facultatif de données locales et calcul automatique de l'heure de Paris.
- * Version:           1.9.8
+ * Version:           1.9.9
  * Requires at least: 5.8
  * Requires PHP:      7.4
  * Author:            Klodd65
@@ -19,7 +19,7 @@ require_once __DIR__ . '/includes/class-share.php';
 
 final class WP_Programmation {
 
-	const VERSION   = '1.9.8';
+	const VERSION   = '1.9.9';
 	const SLUG      = 'csj-programmation';
 	const CAP       = 'manage_options';
 	const NONCE     = 'wp_programmation_nonce';
@@ -1187,10 +1187,7 @@ final class WP_Programmation {
 					<tr>
 						<th>Réunion</th>
 						<th>Jour</th>
-						<th>Heure (UTC)</th>
-						<?php if ( $show_visitor ) : ?>
-						<th title="<?php echo esc_attr__( 'Heure de l’Est si le fuseau du visiteur est inconnu.', 'csj-programmation' ); ?>">Votre heure</th>
-						<?php endif; ?>
+						<th class="wpprog-time-heading">Heure (UTC)</th>
 						<th>Thématique</th>
 						<th>Type</th>
 						<th>Salle</th>
@@ -1225,10 +1222,7 @@ final class WP_Programmation {
 						<tr id="wpprog-event-<?php echo esc_attr( (int) $e['id'] ); ?>">
 							<td><?php echo esc_html( $e['reunion'] ); ?></td>
 							<td><?php echo esc_html( self::day_label( $e ) ); ?></td>
-							<td><?php echo esc_html( $utc_range ); ?></td>
-							<?php if ( $show_visitor ) : ?>
 							<td class="wpprog-visitor-time" data-wpprog-start="<?php echo esc_attr( $utc[0] ); ?>" data-wpprog-end="<?php echo esc_attr( $utc[1] ); ?>" data-wpprog-tz="<?php echo esc_attr( $tzid ); ?>"><?php echo esc_html( $shown ); ?></td>
-							<?php endif; ?>
 							<td><?php echo esc_html( $e['thematique'] ); ?></td>
 							<td><span class="wpprog-type wpprog-type--<?php echo esc_attr( sanitize_title( $e['type'] ) ); ?>"><?php echo esc_html( $e['type'] ); ?></span></td>
 							<td><?php echo esc_html( $e['salle'] ); ?></td>
@@ -1303,13 +1297,14 @@ final class WP_Programmation {
 		}
 
 		$tzid    = self::visitor_timezone();
+		$utc_now = $now->setTimezone( new DateTimeZone( 'UTC' ) )->format( 'H:i' );
 
-		$visitor_now = $now->format( 'H:i' );
+		$visitor_now = $utc_now;
 		if ( '' !== $tzid ) {
 			try {
 				$visitor_now = $now->setTimezone( new DateTimeZone( $tzid ) )->format( 'H:i' );
 			} catch ( Exception $ex ) {
-				$visitor_now = $now->format( 'H:i' );
+				$visitor_now = $utc_now;
 			}
 		}
 
@@ -1322,10 +1317,7 @@ final class WP_Programmation {
 				<p class="wpprog-current__theme"><?php echo esc_html( $found['thematique'] ); ?></p>
 			<?php endif; ?>
 			<p class="wpprog-current__times">
-				<span>Heure (UTC) : <strong><?php echo esc_html( $now->setTimezone( new DateTimeZone( 'UTC' ) )->format( 'H:i' ) ); ?></strong></span>
-				<?php if ( $show_visitor ) : ?>
-			<span title="<?php echo esc_attr__( 'Heure de l’Est si le fuseau du visiteur est inconnu.', 'csj-programmation' ); ?>">Votre heure : <strong class="wpprog-visitor-now" data-wpprog-tz="<?php echo esc_attr( $tzid ); ?>"><?php echo esc_html( $visitor_now ); ?></strong></span>
-			<?php endif; ?>
+				<span class="wpprog-time-label"><span class="wpprog-time-label-text">Heure (UTC) : </span><strong class="wpprog-visitor-now" data-wpprog-tz="<?php echo esc_attr( $tzid ); ?>"><?php echo esc_html( $visitor_now ); ?></strong></span>
 			</p>
 			<?php if ( ! empty( $found['lien'] ) ) : ?>
 				<p class="wpprog-current__link">

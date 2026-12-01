@@ -138,6 +138,16 @@
 			}
 		}
 
+		/* Update the labels once the visitor opted in. */
+		var headings = document.querySelectorAll( '.wpprog-time-heading' );
+		for ( var h = 0; h < headings.length; h++ ) {
+			headings[ h ].textContent = 'Votre heure';
+		}
+		var labels = document.querySelectorAll( '.wpprog-time-label-text' );
+		for ( var l = 0; l < labels.length; l++ ) {
+			labels[ l ].textContent = 'Votre heure : ';
+		}
+
 		/* Remove the opt-in buttons once the conversion is done. */
 		var buttons = document.querySelectorAll( '.wpprog-tz-optin' );
 		for ( var k = 0; k < buttons.length; k++ ) {
@@ -178,9 +188,13 @@
 		}
 
 		/* Opt-in: the visitor must click to store the timezone cookie. */
-		var cells = document.querySelectorAll( '.wpprog-visitor-time, .wpprog-visitor-now' );
-		for ( var i = 0; i < cells.length; i++ ) {
-			addOptInButton( cells[ i ] );
+		var ranges = document.querySelectorAll( '.wpprog-visitor-time' );
+		if ( ranges.length ) {
+			addOptInButton( ranges[0] );
+		}
+		var nows = document.querySelectorAll( '.wpprog-visitor-now' );
+		if ( nows.length ) {
+			addOptInButton( nows[0] );
 		}
 	}
 
