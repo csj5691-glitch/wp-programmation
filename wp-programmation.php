@@ -3,7 +3,7 @@
  * Plugin Name:       CSJ Programmation
  * Plugin URI:        https://github.com/csj5691-glitch/wp-programmation
  * Description:       Manage your schedule in a MySQL table: admin form, front-end shortcode form, widget, optional local data import, and automatic Paris time calculation.
- * Version:           1.9.19
+ * Version:           1.9.20
  * Requires at least: 5.8
  * Requires PHP:      7.4
  * Author:            Klodd65
@@ -20,7 +20,7 @@ require_once __DIR__ . '/includes/class-share.php';
 
 final class WP_Programmation {
 
-	const VERSION   = '1.9.19';
+	const VERSION   = '1.9.20';
 	const SLUG      = 'csj-programmation';
 	const CAP       = 'manage_options';
 	const NONCE     = 'wp_programmation_nonce';
@@ -90,6 +90,7 @@ final class WP_Programmation {
 			type varchar(30) NOT NULL DEFAULT 'Normal',
 			salle varchar(255) NOT NULL DEFAULT '',
 			salle_nom varchar(255) NOT NULL DEFAULT '',
+			adresse varchar(255) NOT NULL DEFAULT '',
 			lien varchar(500) NOT NULL DEFAULT '',
 			created_at datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
 			PRIMARY KEY  (id),
@@ -665,8 +666,9 @@ final class WP_Programmation {
 				$type = isset( $allowed_types[ $type_raw ] ) ? $allowed_types[ $type_raw ] : 'Normal';
 				$salle     = isset( $_POST['salle'] ) ? sanitize_text_field( wp_unslash( $_POST['salle'] ) ) : '';
 				$salle_nom = isset( $_POST['salle_nom'] ) ? sanitize_text_field( wp_unslash( $_POST['salle_nom'] ) ) : '';
+				$adresse   = isset( $_POST['adresse'] ) ? sanitize_text_field( wp_unslash( $_POST['adresse'] ) ) : '';
 				$lien      = isset( $_POST['lien'] ) ? esc_url_raw( wp_unslash( $_POST['lien'] ) ) : '';
-				if ( ! in_array( $salle, array( 'physique', 'hybride' ), true ) ) { $salle_nom = ''; }
+				if ( ! in_array( $salle, array( 'physique', 'hybride' ), true ) ) { $salle_nom = ''; $adresse = ''; }
 				if ( ! in_array( $salle, array( 'vidéoconférence', 'hybride' ), true ) ) { $lien = ''; }
 				$themat = isset( $_POST['thematique'] ) ? sanitize_textarea_field( wp_unslash( $_POST['thematique'] ) ) : '';
 
@@ -687,6 +689,7 @@ final class WP_Programmation {
 					'type'        => $type,
 					'salle'       => $salle,
 					'salle_nom'   => $salle_nom,
+					'adresse'     => $adresse,
 					'lien'        => $lien,
 				);
 				$formats = array_fill( 0, count( $data ), '%s' );
@@ -807,6 +810,7 @@ final class WP_Programmation {
 				'type'        => self::allowed_type( isset( $r['type'] ) ? $r['type'] : 'Normal' ),
 				'salle'       => sanitize_text_field( isset( $r['salle'] ) ? $r['salle'] : '' ),
 				'salle_nom'   => sanitize_text_field( isset( $r['salle_nom'] ) ? $r['salle_nom'] : '' ),
+				'adresse'     => sanitize_text_field( isset( $r['adresse'] ) ? $r['adresse'] : '' ),
 				'lien'        => esc_url_raw( isset( $r['lien'] ) ? $r['lien'] : '' ),
 			);
 			$formats = array_fill( 0, count( $data ), '%s' );
@@ -936,6 +940,10 @@ final class WP_Programmation {
 								</select>
 							</td>
 						</tr>
+						<tr class="wpprog-row-adresse">
+							<th scope="row"><label for="wpprog_adresse"><?php esc_html_e( 'Address', 'csj-programmation' ); ?></label></th>
+							<td><input type="text" id="wpprog_adresse" name="adresse" class="regular-text" value="<?php echo esc_attr( $v( 'adresse' ) ); ?>" /></td>
+						</tr>
 						<tr class="wpprog-row-salle-nom">
 							<th scope="row"><label for="wpprog_salle_nom"><?php esc_html_e( 'Room name', 'csj-programmation' ); ?></label></th>
 							<td><input type="text" id="wpprog_salle_nom" name="salle_nom" class="regular-text" value="<?php echo esc_attr( $v( 'salle_nom' ) ); ?>" /></td>
@@ -1004,11 +1012,14 @@ final class WP_Programmation {
 		<script>
 		(function(){
 			var sel=document.getElementById('wpprog_salle');
+			var rowAdr=document.querySelector('.wpprog-row-adresse');
 			var rowNom=document.querySelector('.wpprog-row-salle-nom');
 			var rowLien=document.querySelector('.wpprog-row-lien');
 			function toggle(){
 				var v=sel?sel.value:'';
-				if(rowNom) rowNom.style.display=(v==='physique'||v==='hybride')?'':'none';
+				var phys=(v==='physique'||v==='hybride');
+				if(rowAdr) rowAdr.style.display=phys?'':'none';
+				if(rowNom) rowNom.style.display=phys?'':'none';
 				if(rowLien) rowLien.style.display=(v==='vidéoconférence'||v==='hybride')?'':'none';
 			}
 			if(sel){ sel.addEventListener('change',toggle); toggle(); }
@@ -1103,8 +1114,9 @@ final class WP_Programmation {
 		$type = isset( $allowed_types[ $type_raw ] ) ? $allowed_types[ $type_raw ] : 'Normal';
 		$salle     = isset( $_POST['salle'] ) ? sanitize_text_field( wp_unslash( $_POST['salle'] ) ) : '';
 		$salle_nom = isset( $_POST['salle_nom'] ) ? sanitize_text_field( wp_unslash( $_POST['salle_nom'] ) ) : '';
+		$adresse   = isset( $_POST['adresse'] ) ? sanitize_text_field( wp_unslash( $_POST['adresse'] ) ) : '';
 		$lien      = isset( $_POST['lien'] ) ? esc_url_raw( wp_unslash( $_POST['lien'] ) ) : '';
-		if ( ! in_array( $salle, array( 'physique', 'hybride' ), true ) ) { $salle_nom = ''; }
+		if ( ! in_array( $salle, array( 'physique', 'hybride' ), true ) ) { $salle_nom = ''; $adresse = ''; }
 		if ( ! in_array( $salle, array( 'vidéoconférence', 'hybride' ), true ) ) { $lien = ''; }
 		$themat = isset( $_POST['thematique'] ) ? sanitize_textarea_field( wp_unslash( $_POST['thematique'] ) ) : '';
 
@@ -1125,6 +1137,7 @@ final class WP_Programmation {
 			'type'        => $type,
 			'salle'       => $salle,
 			'salle_nom'   => $salle_nom,
+			'adresse'     => $adresse,
 			'lien'        => $lien,
 		);
 
@@ -1229,6 +1242,10 @@ final class WP_Programmation {
 						<option value="hybride"><?php esc_html_e( 'Hybrid', 'csj-programmation' ); ?></option>
 					</select></label>
 				</p>
+				<p class="wpprog-front-adresse" style="display:none;">
+					<label for="wpprog_front_adresse"><?php esc_html_e( 'Address', 'csj-programmation' ); ?><br />
+					<input type="text" id="wpprog_front_adresse" name="adresse" class="regular-text" value="" /></label>
+				</p>
 				<p class="wpprog-front-salle-nom" style="display:none;">
 					<label for="wpprog_front_salle_nom"><?php esc_html_e( 'Room name', 'csj-programmation' ); ?><br />
 					<input type="text" id="wpprog_front_salle_nom" name="salle_nom" class="regular-text" value="" /></label>
@@ -1240,11 +1257,14 @@ final class WP_Programmation {
 				<script>
 				(function(){
 					var sel=document.getElementById('wpprog_front_salle');
+					var adr=document.querySelector('.wpprog-front-adresse');
 					var nom=document.querySelector('.wpprog-front-salle-nom');
 					var lien=document.querySelector('.wpprog-front-lien');
 					function toggle(){
 						var v=sel?sel.value:'';
-						if(nom) nom.style.display=(v==='physique'||v==='hybride')?'':'none';
+						var phys=(v==='physique'||v==='hybride');
+						if(adr) adr.style.display=phys?'':'none';
+						if(nom) nom.style.display=phys?'':'none';
 						if(lien) lien.style.display=(v==='vidéoconférence'||v==='hybride')?'':'none';
 					}
 					if(sel){ sel.addEventListener('change',toggle); toggle(); }

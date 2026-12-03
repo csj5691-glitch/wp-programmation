@@ -166,6 +166,9 @@ msgstr "Salle"
 msgid "— Select —"
 msgstr "— Choisir —"
 
+msgid "Address"
+msgstr "Adresse"
+
 msgid "Room name"
 msgstr "Salle"
 
