@@ -130,6 +130,13 @@
 	text-decoration: none;
 }
 
+.wpprog-current__separator {
+	width: 75%;
+	margin: 14px auto;
+	border: 0;
+	border-top: 1px solid var(--wpprog-line);
+}
+
 /* Front-end form */
 .wpprog-form-front {
 	background: #f4f8f7;
