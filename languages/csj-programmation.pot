@@ -1,0 +1,214 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: CSJ Programmation 1.9.14\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-03 00:00+0000\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Domain: csj-programmation\n"
+
+msgid "Schedule"
+msgstr ""
+
+msgid "Displays the schedule, the add form, or the current event."
+msgstr ""
+
+msgid "Title:"
+msgstr ""
+
+msgid "Display:"
+msgstr ""
+
+msgid "Schedule (table)"
+msgstr ""
+
+msgid "Current event"
+msgstr ""
+
+msgid "Add event form"
+msgstr ""
+
+msgid "Form access:"
+msgstr ""
+
+msgid "Administrators"
+msgstr ""
+
+msgid "Logged-in users"
+msgstr ""
+
+msgid "Everyone"
+msgstr ""
+
+msgid "Type filter (optional):"
+msgstr ""
+
+msgid "All"
+msgstr ""
+
+msgid "Normal"
+msgstr ""
+
+msgid "Workshop"
+msgstr ""
+
+msgid "Service"
+msgstr ""
+
+msgid "Workgroup"
+msgstr ""
+
+msgid "Activity"
+msgstr ""
+
+msgid "Day filter (optional):"
+msgstr ""
+
+msgid "2026-12-24 or 2026-12"
+msgstr ""
+
+msgid "Sharing"
+msgstr ""
+
+msgid "Show share buttons (copy link, Facebook, X, email, .ics file)"
+msgstr ""
+
+msgid "Save sharing setting"
+msgstr ""
+
+msgid "Share"
+msgstr ""
+
+msgid "Share this schedule"
+msgstr ""
+
+msgid "Copy link"
+msgstr ""
+
+msgid "Email"
+msgstr ""
+
+msgid "Show in my time"
+msgstr ""
+
+msgid "Your time"
+msgstr ""
+
+msgid "Your time:"
+msgstr ""
+
+msgid "Import complete: %1$d event(s) added, %2$d updated."
+msgstr ""
+
+msgid "Event added."
+msgstr ""
+
+msgid "Event updated."
+msgstr ""
+
+msgid "Event deleted."
+msgstr ""
+
+msgid "Events are stored in the MySQL table %s, visible in phpMyAdmin."
+msgstr ""
+
+msgid "Import events (data file)"
+msgstr ""
+
+msgid "Can be rerun without duplicates: existing events are updated."
+msgstr ""
+
+msgid "Edit event"
+msgstr ""
+
+msgid "Add event"
+msgstr ""
+
+msgid "Meeting"
+msgstr ""
+
+msgid "Start (Eastern time)"
+msgstr ""
+
+msgid "at"
+msgstr ""
+
+msgid "End (Eastern time)"
+msgstr ""
+
+msgid "The end can be on another day."
+msgstr ""
+
+msgid "Theme"
+msgstr ""
+
+msgid "Type"
+msgstr ""
+
+msgid "Normal (regular meeting)"
+msgstr ""
+
+msgid "Room"
+msgstr ""
+
+msgid "— Select —"
+msgstr ""
+
+msgid "In person"
+msgstr ""
+
+msgid "Videoconference"
+msgstr ""
+
+msgid "Hybrid"
+msgstr ""
+
+msgid "Save changes"
+msgstr ""
+
+msgid "Saved events"
+msgstr ""
+
+msgid "No events yet."
+msgstr ""
+
+msgid "Day"
+msgstr ""
+
+msgid "Time (UTC)"
+msgstr ""
+
+msgid "Link"
+msgstr ""
+
+msgid "Actions"
+msgstr ""
+
+msgid "Open"
+msgstr ""
+
+msgid "Edit"
+msgstr ""
+
+msgid "Delete this event?"
+msgstr ""
+
+msgid "Delete"
+msgstr ""
+
+msgid "Add an event"
+msgstr ""
+
+msgid "Website"
+msgstr ""
+
+msgid "Happening now"
+msgstr ""
+
+msgid "Time (UTC):"
+msgstr ""
+
+msgid "Join meeting"
+msgstr ""
+

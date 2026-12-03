@@ -1,0 +1,216 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: CSJ Programmation 1.9.14\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-03 00:00+0000\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Domain: csj-programmation\n"
+"Language: fr_FR\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+msgid "Schedule"
+msgstr "Programmation"
+
+msgid "Displays the schedule, the add form, or the current event."
+msgstr "Affiche la programmation, le formulaire d’ajout ou l’événement en cours."
+
+msgid "Title:"
+msgstr "Titre :"
+
+msgid "Display:"
+msgstr "Afficher :"
+
+msgid "Schedule (table)"
+msgstr "La programmation (table)"
+
+msgid "Current event"
+msgstr "L’événement en cours"
+
+msgid "Add event form"
+msgstr "Le formulaire d’ajout"
+
+msgid "Form access:"
+msgstr "Accès au formulaire :"
+
+msgid "Administrators"
+msgstr "Administrateurs"
+
+msgid "Logged-in users"
+msgstr "Utilisateurs connectés"
+
+msgid "Everyone"
+msgstr "Tout le monde"
+
+msgid "Type filter (optional):"
+msgstr "Filtre type (facultatif) :"
+
+msgid "All"
+msgstr "Tous"
+
+msgid "Normal"
+msgstr "Normal"
+
+msgid "Workshop"
+msgstr "Atélier"
+
+msgid "Service"
+msgstr "Service"
+
+msgid "Workgroup"
+msgstr "Groupe de travail"
+
+msgid "Activity"
+msgstr "Activité"
+
+msgid "Day filter (optional):"
+msgstr "Filtre jour (facultatif) :"
+
+msgid "2026-12-24 or 2026-12"
+msgstr "2026-12-24 ou 2026-12"
+
+msgid "Sharing"
+msgstr "Partage"
+
+msgid "Show share buttons (copy link, Facebook, X, email, .ics file)"
+msgstr "Afficher les boutons de partage (copier le lien, Facebook, X, e-mail, fichier .ics)"
+
+msgid "Save sharing setting"
+msgstr "Enregistrer le réglage de partage"
+
+msgid "Share"
+msgstr "Partager"
+
+msgid "Share this schedule"
+msgstr "Partager cette programmation"
+
+msgid "Copy link"
+msgstr "Copier le lien"
+
+msgid "Email"
+msgstr "E-mail"
+
+msgid "Show in my time"
+msgstr "Afficher en mon heure"
+
+msgid "Your time"
+msgstr "Votre heure"
+
+msgid "Your time:"
+msgstr "Votre heure :"
+
+msgid "Import complete: %1$d event(s) added, %2$d updated."
+msgstr "Import terminé : %1$d événement(s) ajouté(s), %2$d mis à jour."
+
+msgid "Event added."
+msgstr "Événement ajouté."
+
+msgid "Event updated."
+msgstr "Événement mis à jour."
+
+msgid "Event deleted."
+msgstr "Événement supprimé."
+
+msgid "Events are stored in the MySQL table %s, visible in phpMyAdmin."
+msgstr "Les événements sont enregistrés dans la table MySQL %s, visible dans phpMyAdmin."
+
+msgid "Import events (data file)"
+msgstr "Importer les événements (fichier de données)"
+
+msgid "Can be rerun without duplicates: existing events are updated."
+msgstr "Relançable sans doublon : les événements déjà présents sont mis à jour."
+
+msgid "Edit event"
+msgstr "Modifier l’événement"
+
+msgid "Add event"
+msgstr "Ajouter un événement"
+
+msgid "Meeting"
+msgstr "Réunion"
+
+msgid "Start (Eastern time)"
+msgstr "Début (heure de l’Est)"
+
+msgid "at"
+msgstr "à"
+
+msgid "End (Eastern time)"
+msgstr "Fin (heure de l’Est)"
+
+msgid "The end can be on another day."
+msgstr "La fin peut être un autre jour."
+
+msgid "Theme"
+msgstr "Thématique"
+
+msgid "Type"
+msgstr "Type"
+
+msgid "Normal (regular meeting)"
+msgstr "Normal (réunion régulière)"
+
+msgid "Room"
+msgstr "Salle"
+
+msgid "— Select —"
+msgstr "— Choisir —"
+
+msgid "In person"
+msgstr "Physique"
+
+msgid "Videoconference"
+msgstr "Vidéoconférence"
+
+msgid "Hybrid"
+msgstr "Hybride"
+
+msgid "Save changes"
+msgstr "Enregistrer les modifications"
+
+msgid "Saved events"
+msgstr "Événements enregistrés"
+
+msgid "No events yet."
+msgstr "Aucun événement pour le moment."
+
+msgid "Day"
+msgstr "Jour"
+
+msgid "Time (UTC)"
+msgstr "Heure (UTC)"
+
+msgid "Link"
+msgstr "Lien"
+
+msgid "Actions"
+msgstr "Actions"
+
+msgid "Open"
+msgstr "Ouvrir"
+
+msgid "Edit"
+msgstr "Modifier"
+
+msgid "Delete this event?"
+msgstr "Supprimer cet événement ?"
+
+msgid "Delete"
+msgstr "Supprimer"
+
+msgid "Add an event"
+msgstr "Ajouter un événement"
+
+msgid "Website"
+msgstr "Site web"
+
+msgid "Happening now"
+msgstr "En ce moment"
+
+msgid "Time (UTC):"
+msgstr "Heure (UTC) :"
+
+msgid "Join meeting"
+msgstr "Rejoindre la réunion"
+

@@ -2,13 +2,14 @@
 /**
  * Plugin Name:       CSJ Programmation
  * Plugin URI:        https://github.com/csj5691-glitch/wp-programmation
- * Description:       Gestion de la programmation dans une table MySQL : formulaire d'administration, formulaire par shortcode, widget, import facultatif de données locales et calcul automatique de l'heure de Paris.
- * Version:           1.9.12
+ * Description:       Manage your schedule in a MySQL table: admin form, front-end shortcode form, widget, optional local data import, and automatic Paris time calculation.
+ * Version:           1.9.14
  * Requires at least: 5.8
  * Requires PHP:      7.4
  * Author:            Klodd65
  * License:           GPL v2 or later
  * Text Domain:       csj-programmation
+ * Domain Path:       /languages
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -19,7 +20,7 @@ require_once __DIR__ . '/includes/class-share.php';
 
 final class WP_Programmation {
 
-	const VERSION   = '1.9.12';
+	const VERSION   = '1.9.14';
 	const SLUG      = 'csj-programmation';
 	const CAP       = 'manage_options';
 	const NONCE     = 'wp_programmation_nonce';
@@ -35,6 +36,7 @@ final class WP_Programmation {
 	 * Register hooks.
 	 */
 	public static function boot() {
+		add_action( 'plugins_loaded', array( __CLASS__, 'load_textdomain' ) );
 		register_activation_hook( __FILE__, array( __CLASS__, 'activate' ) );
 		add_action( 'init', array( __CLASS__, 'handle_front_submission' ) );
 		add_action( 'widgets_init', array( __CLASS__, 'register_widget' ) );
@@ -49,6 +51,13 @@ final class WP_Programmation {
 		add_shortcode( 'programmation', array( __CLASS__, 'sc_table' ) );
 		add_shortcode( 'programmation_en_cours', array( __CLASS__, 'sc_current' ) );
 		WP_Programmation_Share::init();
+	}
+
+	/**
+	 * Load plugin text domain.
+	 */
+	public static function load_textdomain() {
+		load_plugin_textdomain( 'csj-programmation', false, dirname( plugin_basename( __FILE__ ) ) . '/languages' );
 	}
 
 	/**
@@ -530,6 +539,15 @@ final class WP_Programmation {
 	public static function front_enqueue() {
 		wp_enqueue_style( 'wp-programmation-front', plugins_url( 'css/programmation.css', __FILE__ ), array(), self::VERSION );
 		wp_enqueue_script( 'wp-programmation-front', plugins_url( 'js/programmation.js', __FILE__ ), array(), self::VERSION, true );
+		wp_localize_script(
+			'wp-programmation-front',
+			'wpprogI18n',
+			array(
+				'showMyTime' => __( 'Show in my time', 'csj-programmation' ),
+				'yourTime'   => __( 'Your time', 'csj-programmation' ),
+				'yourTimeLabel' => __( 'Your time:', 'csj-programmation' ),
+			)
+		);
 	}
 
 	/**
@@ -647,7 +665,8 @@ final class WP_Programmation {
 		if ( 0 === strpos( $notice, 'imported_' ) ) {
 			$parts = explode( '_', $notice );
 			$label = sprintf(
-				'Import terminé : %d événement(s) ajouté(s), %d mis à jour.',
+				/* translators: 1: number of events added, 2: number of events updated. */
+				__( 'Import complete: %1$d event(s) added, %2$d updated.', 'csj-programmation' ),
 				isset( $parts[1] ) ? (int) $parts[1] : 0,
 				isset( $parts[2] ) ? (int) $parts[2] : 0
 			);
@@ -656,9 +675,9 @@ final class WP_Programmation {
 		}
 
 		$labels  = array(
-			'added'   => 'Événement ajouté.',
-			'updated' => 'Événement mis à jour.',
-			'deleted' => 'Événement supprimé.',
+			'added'   => __( 'Event added.', 'csj-programmation' ),
+			'updated' => __( 'Event updated.', 'csj-programmation' ),
+			'deleted' => __( 'Event deleted.', 'csj-programmation' ),
 			'error'   => 'Enregistrement impossible : vérifie les champs ou la table MySQL.',
 		);
 		if ( ! isset( $labels[ $notice ] ) ) {
@@ -788,19 +807,25 @@ final class WP_Programmation {
 		$end_day = $edit_jour_fin;
 		?>
 		<div class="wrap wpprog-admin">
-			<h1>Programmation</h1>
-			<p>Les événements sont enregistrés dans la table MySQL <code><?php echo esc_html( self::table() ); ?></code>, visible dans phpMyAdmin.</p>
+			<h1><?php esc_html_e( 'Schedule', 'csj-programmation' ); ?></h1>
+			<p><?php
+			printf(
+				/* translators: %s: database table name. */
+				esc_html__( 'Events are stored in the MySQL table %s, visible in phpMyAdmin.', 'csj-programmation' ),
+				'<code>' . esc_html( self::table() ) . '</code>'
+			);
+			?></p>
 
 			<?php if ( file_exists( plugin_dir_path( __FILE__ ) . 'programmation-import-data.php' ) ) : ?>
 				<form method="post" action="" class="wpprog-import">
 					<?php wp_nonce_field( self::ACTION, self::NONCE ); ?>
 					<input type="hidden" name="wp_programmation_action" value="import_data" />
-					<?php submit_button( 'Importer les événements (fichier de données)', 'secondary' ); ?>
-					<span class="description">Relançable sans doublon : les événements déjà présents sont mis à jour.</span>
+					<?php submit_button( __( 'Import events (data file)', 'csj-programmation' ), 'secondary' ); ?>
+					<span class="description"><?php esc_html_e( 'Can be rerun without duplicates: existing events are updated.', 'csj-programmation' ); ?></span>
 				</form>
 			<?php endif; ?>
 
-			<h2><?php echo $edit ? 'Modifier l’événement' : 'Ajouter un événement'; ?></h2>
+			<h2><?php echo $edit ? esc_html__( 'Edit event', 'csj-programmation' ) : esc_html__( 'Add event', 'csj-programmation' ); ?></h2>
 			<form method="post" action="">
 				<?php wp_nonce_field( self::ACTION, self::NONCE ); ?>
 				<input type="hidden" name="wp_programmation_action" value="save" />
@@ -810,50 +835,50 @@ final class WP_Programmation {
 				<table class="form-table wpprog-form">
 					<tbody>
 						<tr>
-							<th scope="row"><label for="wpprog_reunion">Réunion</label></th>
+							<th scope="row"><label for="wpprog_reunion"><?php esc_html_e( 'Meeting', 'csj-programmation' ); ?></label></th>
 							<td><input type="text" id="wpprog_reunion" name="reunion" class="regular-text" required value="<?php echo esc_attr( $v( 'reunion' ) ); ?>" /></td>
 						</tr>
 						<tr>
-							<th scope="row"><label for="wpprog_jour">Début (heure de l’Est)</label></th>
+							<th scope="row"><label for="wpprog_jour"><?php esc_html_e( 'Start (Eastern time)', 'csj-programmation' ); ?></label></th>
 							<td>
 								<input type="date" id="wpprog_jour" name="jour" required value="<?php echo esc_attr( $edit_jour ); ?>" />
-								<span class="wpprog-sep">à</span>
+								<span class="wpprog-sep"><?php esc_html_e( 'at', 'csj-programmation' ); ?></span>
 								<input type="time" id="wpprog_heure_debut" name="heure_debut" required value="<?php echo esc_attr( $start ); ?>" />
 							</td>
 						</tr>
 						<tr>
-							<th scope="row"><label for="wpprog_jour_fin">Fin (heure de l’Est)</label></th>
+							<th scope="row"><label for="wpprog_jour_fin"><?php esc_html_e( 'End (Eastern time)', 'csj-programmation' ); ?></label></th>
 							<td>
 								<input type="date" id="wpprog_jour_fin" name="jour_fin" required value="<?php echo esc_attr( $end_day ); ?>" />
-								<span class="wpprog-sep">à</span>
+								<span class="wpprog-sep"><?php esc_html_e( 'at', 'csj-programmation' ); ?></span>
 								<input type="time" id="wpprog_heure_fin" name="heure_fin" required value="<?php echo esc_attr( $end ); ?>" />
-								<p class="description">La fin peut être un autre jour.</p>
+								<p class="description"><?php esc_html_e( 'The end can be on another day.', 'csj-programmation' ); ?></p>
 							</td>
 						</tr>
 						<tr>
-							<th scope="row"><label for="wpprog_thematique">Thématique</label></th>
+							<th scope="row"><label for="wpprog_thematique"><?php esc_html_e( 'Theme', 'csj-programmation' ); ?></label></th>
 							<td><textarea id="wpprog_thematique" name="thematique" rows="3" class="large-text"><?php echo esc_textarea( $edit && isset( $edit['thematique'] ) ? $edit['thematique'] : '' ); ?></textarea></td>
 						</tr>
 						<tr>
-							<th scope="row"><label for="wpprog_type">Type</label></th>
+							<th scope="row"><label for="wpprog_type"><?php esc_html_e( 'Type', 'csj-programmation' ); ?></label></th>
 							<td>
 								<select id="wpprog_type" name="type">
-									<option value="Normal" <?php selected( 'Normal', $edit && isset( $edit['type'] ) ? $edit['type'] : 'Normal' ); ?>>Normal (réunion régulière)</option>
-									<option value="Atélier" <?php selected( 'Atélier', $edit && isset( $edit['type'] ) ? $edit['type'] : '' ); ?>>Atélier</option>
+									<option value="Normal" <?php selected( 'Normal', $edit && isset( $edit['type'] ) ? $edit['type'] : 'Normal' ); ?>><?php esc_html_e( 'Normal (regular meeting)', 'csj-programmation' ); ?></option>
+									<option value="Atélier" <?php selected( 'Atélier', $edit && isset( $edit['type'] ) ? $edit['type'] : '' ); ?>><?php esc_html_e( 'Workshop', 'csj-programmation' ); ?></option>
 									<option value="Service" <?php selected( 'Service', $edit && isset( $edit['type'] ) ? $edit['type'] : '' ); ?>>Service</option>
-									<option value="Groupe de travail" <?php selected( 'Groupe de travail', $edit && isset( $edit['type'] ) ? $edit['type'] : '' ); ?>>Groupe de travail</option>
-									<option value="Activité" <?php selected( 'Activité', $edit && isset( $edit['type'] ) ? $edit['type'] : '' ); ?>>Activité</option>
+									<option value="Groupe de travail" <?php selected( 'Groupe de travail', $edit && isset( $edit['type'] ) ? $edit['type'] : '' ); ?>><?php esc_html_e( 'Workgroup', 'csj-programmation' ); ?></option>
+									<option value="Activité" <?php selected( 'Activité', $edit && isset( $edit['type'] ) ? $edit['type'] : '' ); ?>><?php esc_html_e( 'Activity', 'csj-programmation' ); ?></option>
 								</select>
 							</td>
 						</tr>
 						<tr>
-							<th scope="row"><label for="wpprog_salle">Salle</label></th>
+							<th scope="row"><label for="wpprog_salle"><?php esc_html_e( 'Room', 'csj-programmation' ); ?></label></th>
 							<td>
 								<select id="wpprog_salle" name="salle">
-									<option value="" <?php selected( '', $edit && isset( $edit['salle'] ) ? $edit['salle'] : '' ); ?>>— Choisir —</option>
-									<option value="physique" <?php selected( 'physique', $edit && isset( $edit['salle'] ) ? $edit['salle'] : '' ); ?>>Physique</option>
-									<option value="vidéoconférence" <?php selected( 'vidéoconférence', $edit && isset( $edit['salle'] ) ? $edit['salle'] : '' ); ?>>Vidéoconférence</option>
-									<option value="hybride" <?php selected( 'hybride', $edit && isset( $edit['salle'] ) ? $edit['salle'] : '' ); ?>>Hybride</option>
+									<option value="" <?php selected( '', $edit && isset( $edit['salle'] ) ? $edit['salle'] : '' ); ?>><?php esc_html_e( '— Select —', 'csj-programmation' ); ?></option>
+									<option value="physique" <?php selected( 'physique', $edit && isset( $edit['salle'] ) ? $edit['salle'] : '' ); ?>><?php esc_html_e( 'In person', 'csj-programmation' ); ?></option>
+									<option value="vidéoconférence" <?php selected( 'vidéoconférence', $edit && isset( $edit['salle'] ) ? $edit['salle'] : '' ); ?>><?php esc_html_e( 'Videoconference', 'csj-programmation' ); ?></option>
+									<option value="hybride" <?php selected( 'hybride', $edit && isset( $edit['salle'] ) ? $edit['salle'] : '' ); ?>><?php esc_html_e( 'Hybrid', 'csj-programmation' ); ?></option>
 								</select>
 							</td>
 						</tr>
@@ -863,27 +888,27 @@ final class WP_Programmation {
 						</tr>
 					</tbody>
 				</table>
-				<?php submit_button( $edit ? 'Enregistrer les modifications' : 'Ajouter l’événement' ); ?>
+				<?php submit_button( $edit ? __( 'Save changes', 'csj-programmation' ) : __( 'Add event', 'csj-programmation' ) ); ?>
 				<?php if ( $edit ) : ?>
 					<a class="button" href="<?php echo esc_url( admin_url( 'admin.php?page=' . self::SLUG ) ); ?>">Annuler</a>
 				<?php endif; ?>
 			</form>
 
-			<h2>Événements enregistrés <span class="count">(<?php echo count( $events ); ?>)</span></h2>
+			<h2><?php esc_html_e( 'Saved events', 'csj-programmation' ); ?> <span class="count">(<?php echo count( $events ); ?>)</span></h2>
 			<?php if ( empty( $events ) ) : ?>
-				<p>Aucun événement pour le moment.</p>
+				<p><?php esc_html_e( 'No events yet.', 'csj-programmation' ); ?></p>
 			<?php else : ?>
 				<table class="widefat striped wpprog-list">
 					<thead>
 						<tr>
-							<th>Réunion</th>
-							<th>Jour</th>
-							<th>Heure (UTC)</th>
-							<th>Thématique</th>
+							<th><?php esc_html_e( 'Meeting', 'csj-programmation' ); ?></th>
+							<th><?php esc_html_e( 'Day', 'csj-programmation' ); ?></th>
+							<th><?php esc_html_e( 'Time (UTC)', 'csj-programmation' ); ?></th>
+							<th><?php esc_html_e( 'Theme', 'csj-programmation' ); ?></th>
 							<th>Type</th>
-							<th>Salle</th>
-							<th>Lien</th>
-							<th>Actions</th>
+							<th><?php esc_html_e( 'Room', 'csj-programmation' ); ?></th>
+							<th><?php esc_html_e( 'Link', 'csj-programmation' ); ?></th>
+							<th><?php esc_html_e( 'Actions', 'csj-programmation' ); ?></th>
 						</tr>
 					</thead>
 					<tbody>
@@ -898,16 +923,16 @@ final class WP_Programmation {
 								<td><?php echo esc_html( $e['salle'] ); ?></td>
 								<td>
 									<?php if ( ! empty( $e['lien'] ) ) : ?>
-										<a href="<?php echo esc_url( $e['lien'] ); ?>" target="_blank" rel="noopener noreferrer">Ouvrir ↗</a>
+										<a href="<?php echo esc_url( $e['lien'] ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Open', 'csj-programmation' ); ?> ↗</a>
 									<?php endif; ?>
 								</td>
 								<td>
-									<a href="<?php echo esc_url( add_query_arg( 'edit', $id, admin_url( 'admin.php?page=' . self::SLUG ) ) ); ?>">Modifier</a>
+									<a href="<?php echo esc_url( add_query_arg( 'edit', $id, admin_url( 'admin.php?page=' . self::SLUG ) ) ); ?>"><?php esc_html_e( 'Edit', 'csj-programmation' ); ?></a>
 									<form method="post" action="" class="wpprog-delete">
 										<?php wp_nonce_field( self::ACTION, self::NONCE ); ?>
 										<input type="hidden" name="wp_programmation_action" value="delete" />
 										<input type="hidden" name="id" value="<?php echo esc_attr( (string) $id ); ?>" />
-										<button type="submit" class="button-link delete" onclick="return confirm('Supprimer cet événement ?');">Supprimer</button>
+										<button type="submit" class="button-link delete" onclick="return confirm('<?php echo esc_js( __( 'Delete this event?', 'csj-programmation' ) ); ?>');"><?php esc_html_e( 'Delete', 'csj-programmation' ); ?></button>
 									</form>
 								</td>
 							</tr>
@@ -1046,8 +1071,8 @@ final class WP_Programmation {
 		$atts = shortcode_atts(
 			array(
 				'access' => 'admin',
-				'title'  => 'Ajouter un événement',
-				'button' => 'Ajouter l’événement',
+				'title'  => __( 'Add an event', 'csj-programmation' ),
+				'button' => __( 'Add event', 'csj-programmation' ),
 			),
 			is_array( $atts ) ? $atts : array(),
 			'programmation_form'
@@ -1062,7 +1087,7 @@ final class WP_Programmation {
 		}
 
 		$labels = array(
-			'added' => 'Événement ajouté.',
+			'added' => __( 'Event added.', 'csj-programmation' ),
 			'error' => 'L’enregistrement a échoué. Vérifie les champs et réessaie.',
 		);
 
@@ -1086,51 +1111,51 @@ final class WP_Programmation {
 				<?php wp_nonce_field( 'programmation_front_save_' . $access, 'programmation_front_nonce' ); ?>
 				<input type="hidden" name="programmation_front_form" value="1" />
 				<p class="wpprog-form-front__hp" aria-hidden="true">
-					<label>Site web <input type="text" name="programmation_website" value="" tabindex="-1" autocomplete="off" /></label>
+					<label><?php esc_html_e( 'Website', 'csj-programmation' ); ?> <input type="text" name="programmation_website" value="" tabindex="-1" autocomplete="off" /></label>
 				</p>
 
 				<p>
-					<label for="wpprog_front_reunion">Réunion<br />
+					<label for="wpprog_front_reunion"><?php esc_html_e( 'Meeting', 'csj-programmation' ); ?><br />
 					<input type="text" id="wpprog_front_reunion" name="reunion" class="regular-text" required value="" /></label>
 				</p>
 				<p>
-					<span class="wpprog-form-front__label">Début (heure de l’Est)</span><br />
+					<span class="wpprog-form-front__label"><?php esc_html_e( 'Start (Eastern time)', 'csj-programmation' ); ?></span><br />
 					<input type="date" id="wpprog_front_jour" name="jour" required value="" />
-					<span class="wpprog-sep">à</span>
+					<span class="wpprog-sep"><?php esc_html_e( 'at', 'csj-programmation' ); ?></span>
 					<input type="time" id="wpprog_front_heure_debut" name="heure_debut" required value="" />
 				</p>
 				<p>
-					<span class="wpprog-form-front__label">Fin (heure de l’Est)</span><br />
+					<span class="wpprog-form-front__label"><?php esc_html_e( 'End (Eastern time)', 'csj-programmation' ); ?></span><br />
 					<input type="date" id="wpprog_front_jour_fin" name="jour_fin" required value="" />
-					<span class="wpprog-sep">à</span>
+					<span class="wpprog-sep"><?php esc_html_e( 'at', 'csj-programmation' ); ?></span>
 					<input type="time" id="wpprog_front_heure_fin" name="heure_fin" required value="" />
-					<br /><small>La fin peut être un autre jour.</small>
+					<br /><small><?php esc_html_e( 'The end can be on another day.', 'csj-programmation' ); ?></small>
 				</p>
 				<p>
-					<label for="wpprog_front_thematique">Thématique<br />
+					<label for="wpprog_front_thematique"><?php esc_html_e( 'Theme', 'csj-programmation' ); ?><br />
 					<textarea id="wpprog_front_thematique" name="thematique" rows="3" class="large-text"></textarea></label>
 				</p>
 				<p>
-					<label for="wpprog_front_type">Type<br />
+					<label for="wpprog_front_type"><?php esc_html_e( 'Type', 'csj-programmation' ); ?><br />
 					<select id="wpprog_front_type" name="type">
-						<option value="Normal">Normal (réunion régulière)</option>
-						<option value="Atélier">Atélier</option>
+						<option value="Normal"><?php esc_html_e( 'Normal (regular meeting)', 'csj-programmation' ); ?></option>
+						<option value="Atélier"><?php esc_html_e( 'Workshop', 'csj-programmation' ); ?></option>
 						<option value="Service">Service</option>
-						<option value="Groupe de travail">Groupe de travail</option>
-						<option value="Activité">Activité</option>
+						<option value="Groupe de travail"><?php esc_html_e( 'Workgroup', 'csj-programmation' ); ?></option>
+						<option value="Activité"><?php esc_html_e( 'Activity', 'csj-programmation' ); ?></option>
 					</select></label>
 				</p>
 				<p>
-					<label for="wpprog_front_salle">Salle<br />
+					<label for="wpprog_front_salle"><?php esc_html_e( 'Room', 'csj-programmation' ); ?><br />
 					<select id="wpprog_front_salle" name="salle">
-						<option value="">— Choisir —</option>
-						<option value="physique">Physique</option>
-						<option value="vidéoconférence">Vidéoconférence</option>
-						<option value="hybride">Hybride</option>
+						<option value=""><?php esc_html_e( '— Select —', 'csj-programmation' ); ?></option>
+						<option value="physique"><?php esc_html_e( 'In person', 'csj-programmation' ); ?></option>
+						<option value="vidéoconférence"><?php esc_html_e( 'Videoconference', 'csj-programmation' ); ?></option>
+						<option value="hybride"><?php esc_html_e( 'Hybrid', 'csj-programmation' ); ?></option>
 					</select></label>
 				</p>
 				<p>
-					<label for="wpprog_front_lien">Lien<br />
+					<label for="wpprog_front_lien"><?php esc_html_e( 'Link', 'csj-programmation' ); ?><br />
 					<input type="url" id="wpprog_front_lien" name="lien" class="regular-text" value="" /></label>
 				</p>
 				<p><input type="submit" class="button button-primary" value="<?php echo esc_attr( $atts['button'] ); ?>" /></p>
@@ -1188,15 +1213,15 @@ final class WP_Programmation {
 			<table class="wpprog-table">
 				<thead>
 					<tr>
-						<th>Réunion</th>
-						<th>Jour</th>
-						<th class="wpprog-time-heading">Heure (UTC)</th>
-						<th>Thématique</th>
+						<th><?php esc_html_e( 'Meeting', 'csj-programmation' ); ?></th>
+						<th><?php esc_html_e( 'Day', 'csj-programmation' ); ?></th>
+						<th class="wpprog-time-heading"><?php esc_html_e( 'Time (UTC)', 'csj-programmation' ); ?></th>
+						<th><?php esc_html_e( 'Theme', 'csj-programmation' ); ?></th>
 						<th>Type</th>
-						<th>Salle</th>
-						<th>Lien</th>
+						<th><?php esc_html_e( 'Room', 'csj-programmation' ); ?></th>
+						<th><?php esc_html_e( 'Link', 'csj-programmation' ); ?></th>
 						<?php if ( $share_enabled ) : ?>
-							<th>Partager</th>
+							<th><?php esc_html_e( 'Share', 'csj-programmation' ); ?></th>
 						<?php endif; ?>
 					</tr>
 				</thead>
@@ -1217,7 +1242,7 @@ final class WP_Programmation {
 							<td><?php echo esc_html( $e['salle'] ); ?></td>
 							<td>
 								<?php if ( ! empty( $e['lien'] ) ) : ?>
-									<a href="<?php echo esc_url( $e['lien'] ); ?>" target="_blank" rel="noopener noreferrer">Zoom ↗</a>
+									<a href="<?php echo esc_url( $e['lien'] ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Open', 'csj-programmation' ); ?> ↗</a>
 								<?php endif; ?>
 							</td>
 							<?php if ( $share_enabled ) : ?>
@@ -1295,17 +1320,17 @@ final class WP_Programmation {
 		ob_start();
 		?>
 		<div class="wpprog-current">
-			<span class="wpprog-current__eyebrow">En ce moment</span>
+			<span class="wpprog-current__eyebrow"><?php esc_html_e( 'Happening now', 'csj-programmation' ); ?></span>
 			<h3 class="wpprog-current__title"><?php echo esc_html( $found['reunion'] ); ?></h3>
 			<?php if ( ! empty( $found['thematique'] ) ) : ?>
 				<p class="wpprog-current__theme"><?php echo esc_html( $found['thematique'] ); ?></p>
 			<?php endif; ?>
 			<p class="wpprog-current__times">
-				<span class="wpprog-time-label"><span class="wpprog-time-label-text">Heure (UTC) : </span><strong class="wpprog-visitor-now" data-wpprog-tz="<?php echo esc_attr( $tzid ); ?>"><?php echo esc_html( $visitor_now ); ?></strong></span>
+				<span class="wpprog-time-label"><span class="wpprog-time-label-text"><?php esc_html_e( 'Time (UTC):', 'csj-programmation' ); ?> </span><strong class="wpprog-visitor-now" data-wpprog-tz="<?php echo esc_attr( $tzid ); ?>"><?php echo esc_html( $visitor_now ); ?></strong></span>
 			</p>
 			<?php if ( ! empty( $found['lien'] ) ) : ?>
 				<p class="wpprog-current__link">
-					<a href="<?php echo esc_url( $found['lien'] ); ?>" target="_blank" rel="noopener noreferrer">Rejoindre la réunion ↗</a>
+					<a href="<?php echo esc_url( $found['lien'] ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Join meeting', 'csj-programmation' ); ?> ↗</a>
 				</p>
 			<?php endif; ?>
 			<?php if ( WP_Programmation_Share::is_enabled() ) : ?>

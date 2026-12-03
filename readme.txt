@@ -4,7 +4,7 @@ Tags: events, calendar, schedule, shortcode, widget
 Requires at least: 5.8
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.9.12
+Stable tag: 1.9.14
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -77,6 +77,10 @@ A shortcode is registered with `add_shortcode()` and its callback returns an HTM
 Directory images such as the icon and banner are not part of the plugin ZIP. They are uploaded separately to the WordPress.org SVN `assets` directory after approval, as required by the directory guidelines.
 
 == Changelog ==
+
+= 1.9.14 =
+* Internationalization: all user-facing strings now use gettext with the `csj-programmation` text domain.
+* Added `languages/csj-programmation.pot` and French translation (`fr_FR`).
 
 = 1.9.12 =
 * Database cleanup: legacy Eastern/Paris columns are migrated to UTC and removed from the table schema.

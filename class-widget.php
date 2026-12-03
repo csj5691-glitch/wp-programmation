@@ -15,9 +15,9 @@ final class WP_Programmation_Widget extends WP_Widget {
 	public function __construct() {
 		parent::__construct(
 			'wp_programmation_widget',
-			'Programmation',
+			__( 'Schedule', 'csj-programmation' ),
 			array(
-				'description' => 'Affiche la programmation, le formulaire d’ajout ou l’événement en cours.',
+				'description' => __( 'Displays the schedule, the add form, or the current event.', 'csj-programmation' ),
 			)
 		);
 	}
@@ -29,7 +29,7 @@ final class WP_Programmation_Widget extends WP_Widget {
 	 * @param array $instance
 	 */
 	public function widget( $args, $instance ) {
-		$title   = isset( $instance['title'] ) ? $instance['title'] : 'Programmation';
+		$title   = isset( $instance['title'] ) ? $instance['title'] : __( 'Schedule', 'csj-programmation' );
 		$display = isset( $instance['display'] ) ? $instance['display'] : 'table';
 
 		echo $args['before_widget']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Trusted shortcode output; already escaped in the shortcode method.
@@ -66,46 +66,46 @@ final class WP_Programmation_Widget extends WP_Widget {
 	 * @return string
 	 */
 	public function form( $instance ) {
-		$title   = isset( $instance['title'] ) ? $instance['title'] : 'Programmation';
+		$title   = isset( $instance['title'] ) ? $instance['title'] : __( 'Schedule', 'csj-programmation' );
 		$display = isset( $instance['display'] ) ? $instance['display'] : 'table';
 		$access  = isset( $instance['access'] ) ? $instance['access'] : 'admin';
 		$type    = isset( $instance['type'] ) ? $instance['type'] : '';
 		$jour    = isset( $instance['jour'] ) ? $instance['jour'] : '';
 		?>
 		<p>
-			<label for="<?php echo esc_attr( $this->get_field_id( 'title' ) ); ?>">Titre :</label>
+			<label for="<?php echo esc_attr( $this->get_field_id( 'title' ) ); ?>"><?php esc_html_e( 'Title:', 'csj-programmation' ); ?></label>
 			<input class="widefat" id="<?php echo esc_attr( $this->get_field_id( 'title' ) ); ?>" name="<?php echo esc_attr( $this->get_field_name( 'title' ) ); ?>" type="text" value="<?php echo esc_attr( $title ); ?>" />
 		</p>
 		<p>
-			<label for="<?php echo esc_attr( $this->get_field_id( 'display' ) ); ?>">Afficher :</label>
+			<label for="<?php echo esc_attr( $this->get_field_id( 'display' ) ); ?>"><?php esc_html_e( 'Display:', 'csj-programmation' ); ?></label>
 			<select class="widefat" id="<?php echo esc_attr( $this->get_field_id( 'display' ) ); ?>" name="<?php echo esc_attr( $this->get_field_name( 'display' ) ); ?>">
-				<option value="table" <?php selected( 'table', $display ); ?>>La programmation (table)</option>
-				<option value="current" <?php selected( 'current', $display ); ?>>L’événement en cours</option>
-				<option value="form" <?php selected( 'form', $display ); ?>>Le formulaire d’ajout</option>
+				<option value="table" <?php selected( 'table', $display ); ?>><?php esc_html_e( 'Schedule (table)', 'csj-programmation' ); ?></option>
+				<option value="current" <?php selected( 'current', $display ); ?>><?php esc_html_e( 'Current event', 'csj-programmation' ); ?></option>
+				<option value="form" <?php selected( 'form', $display ); ?>><?php esc_html_e( 'Add event form', 'csj-programmation' ); ?></option>
 			</select>
 		</p>
 		<p>
-			<label for="<?php echo esc_attr( $this->get_field_id( 'access' ) ); ?>">Accès au formulaire :</label>
+			<label for="<?php echo esc_attr( $this->get_field_id( 'access' ) ); ?>"><?php esc_html_e( 'Form access:', 'csj-programmation' ); ?></label>
 			<select class="widefat" id="<?php echo esc_attr( $this->get_field_id( 'access' ) ); ?>" name="<?php echo esc_attr( $this->get_field_name( 'access' ) ); ?>">
-				<option value="admin" <?php selected( 'admin', $access ); ?>>Administrateurs</option>
-				<option value="logged" <?php selected( 'logged', $access ); ?>>Utilisateurs connectés</option>
-				<option value="public" <?php selected( 'public', $access ); ?>>Tout le monde</option>
+				<option value="admin" <?php selected( 'admin', $access ); ?>><?php esc_html_e( 'Administrators', 'csj-programmation' ); ?></option>
+				<option value="logged" <?php selected( 'logged', $access ); ?>><?php esc_html_e( 'Logged-in users', 'csj-programmation' ); ?></option>
+				<option value="public" <?php selected( 'public', $access ); ?>><?php esc_html_e( 'Everyone', 'csj-programmation' ); ?></option>
 			</select>
 		</p>
 		<p>
-			<label for="<?php echo esc_attr( $this->get_field_id( 'type' ) ); ?>">Filtre type (facultatif) :</label>
+			<label for="<?php echo esc_attr( $this->get_field_id( 'type' ) ); ?>"><?php esc_html_e( 'Type filter (optional):', 'csj-programmation' ); ?></label>
 			<select class="widefat" id="<?php echo esc_attr( $this->get_field_id( 'type' ) ); ?>" name="<?php echo esc_attr( $this->get_field_name( 'type' ) ); ?>">
-				<option value="">Tous</option>
-				<option value="normal" <?php selected( 'normal', $type ); ?>>Normal</option>
-				<option value="atelier" <?php selected( 'atelier', $type ); ?>>Atélier</option>
-				<option value="service" <?php selected( 'service', $type ); ?>>Service</option>
-				<option value="groupe de travail" <?php selected( 'groupe de travail', $type ); ?>>Groupe de travail</option>
-				<option value="activite" <?php selected( 'activite', $type ); ?>>Activité</option>
+				<option value=""><?php esc_html_e( 'All', 'csj-programmation' ); ?></option>
+				<option value="normal" <?php selected( 'normal', $type ); ?>><?php esc_html_e( 'Normal', 'csj-programmation' ); ?></option>
+				<option value="atelier" <?php selected( 'atelier', $type ); ?>><?php esc_html_e( 'Workshop', 'csj-programmation' ); ?></option>
+				<option value="service" <?php selected( 'service', $type ); ?>><?php esc_html_e( 'Service', 'csj-programmation' ); ?></option>
+				<option value="groupe de travail" <?php selected( 'groupe de travail', $type ); ?>><?php esc_html_e( 'Workgroup', 'csj-programmation' ); ?></option>
+				<option value="activite" <?php selected( 'activite', $type ); ?>><?php esc_html_e( 'Activity', 'csj-programmation' ); ?></option>
 			</select>
 		</p>
 		<p>
-			<label for="<?php echo esc_attr( $this->get_field_id( 'jour' ) ); ?>">Filtre jour (facultatif) :</label>
-			<input class="widefat" id="<?php echo esc_attr( $this->get_field_id( 'jour' ) ); ?>" name="<?php echo esc_attr( $this->get_field_name( 'jour' ) ); ?>" type="text" placeholder="2026-12-24 ou 2026-12" value="<?php echo esc_attr( $jour ); ?>" />
+			<label for="<?php echo esc_attr( $this->get_field_id( 'jour' ) ); ?>"><?php esc_html_e( 'Day filter (optional):', 'csj-programmation' ); ?></label>
+			<input class="widefat" id="<?php echo esc_attr( $this->get_field_id( 'jour' ) ); ?>" name="<?php echo esc_attr( $this->get_field_name( 'jour' ) ); ?>" type="text" placeholder="<?php esc_attr_e( '2026-12-24 or 2026-12', 'csj-programmation' ); ?>" value="<?php echo esc_attr( $jour ); ?>" />
 		</p>
 		<?php
 		return '';

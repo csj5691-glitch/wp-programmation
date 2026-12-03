@@ -58,14 +58,14 @@ final class WP_Programmation_Share {
 	public static function admin_field() {
 		$checked = self::is_enabled();
 		?>
-		<h2>Partage</h2>
+		<h2><?php esc_html_e( 'Sharing', 'csj-programmation' ); ?></h2>
 		<form method="post" action="options.php">
 			<?php settings_fields( 'wpprog_share' ); ?>
 			<label for="wpprog_share_enabled">
 				<input type="checkbox" id="wpprog_share_enabled" name="<?php echo esc_attr( self::OPTION ); ?>[enabled]" value="1" <?php checked( $checked ); ?> />
-				Afficher les boutons de partage (copier le lien, Facebook, X, e-mail, fichier .ics)
+				<?php esc_html_e( 'Show share buttons (copy link, Facebook, X, email, .ics file)', 'csj-programmation' ); ?>
 			</label>
-			<?php submit_button( 'Enregistrer le réglage de partage' ); ?>
+			<?php submit_button( __( 'Save sharing setting', 'csj-programmation' ) ); ?>
 		</form>
 		<?php
 	}
@@ -151,10 +151,10 @@ final class WP_Programmation_Share {
 	 * @return string
 	 */
 	public static function current_actions( $event ) {
-		$id = isset( $event['id'] ) ? (int) $event['id'] : 0;
+		$id    = isset( $event['id'] ) ? (int) $event['id'] : 0;
 		$title = isset( $event['reunion'] ) ? $event['reunion'] : '';
 		return '<div class="wpprog-share wpprog-share--current">'
-			. '<span class="wpprog-share__label">Partager</span>'
+			. '<span class="wpprog-share__label">' . esc_html__( 'Share', 'csj-programmation' ) . '</span>'
 			. self::buttons( $id, $title, self::event_url( $id ), true )
 			. '</div>';
 	}
@@ -167,7 +167,7 @@ final class WP_Programmation_Share {
 	public static function planning_actions() {
 		$url = self::current_url();
 		return '<div class="wpprog-share wpprog-share--planning">'
-			. '<span class="wpprog-share__label">Partager cette programmation</span>'
+			. '<span class="wpprog-share__label">' . esc_html__( 'Share this schedule', 'csj-programmation' ) . '</span>'
 			. self::buttons( 0, get_bloginfo( 'name' ), $url, false )
 			. '</div>';
 	}
@@ -185,14 +185,14 @@ final class WP_Programmation_Share {
 			return '';
 		}
 
-		$title = wp_strip_all_tags( (string) $title );
+		$title     = wp_strip_all_tags( (string) $title );
 		$enc_url   = rawurlencode( $url );
 		$enc_title = rawurlencode( $title );
 
 		$html = '<span class="wpprog-share__buttons">';
 
 		$html .= '<button type="button" class="wpprog-share__btn wpprog-share__copy" data-wpprog-share-copy="' . esc_url( $url ) . '">'
-			. esc_html__( 'Copier le lien', 'csj-programmation' )
+			. esc_html__( 'Copy link', 'csj-programmation' )
 			. '</button>';
 
 		$html .= '<a class="wpprog-share__btn" target="_blank" rel="noopener noreferrer" href="'
@@ -205,7 +205,7 @@ final class WP_Programmation_Share {
 
 		$html .= '<a class="wpprog-share__btn" href="'
 			. esc_url( 'mailto:?subject=' . $enc_title . '&body=' . rawurlencode( $url ) )
-			. '">E-mail</a>';
+			. '">' . esc_html__( 'Email', 'csj-programmation' ) . '</a>';
 
 		if ( $with_ics && $id > 0 ) {
 			$html .= '<a class="wpprog-share__btn" target="_blank" rel="noopener noreferrer" href="'
@@ -292,7 +292,7 @@ final class WP_Programmation_Share {
 	 * @return string
 	 */
 	public static function build_ics( $event ) {
-		$title = html_entity_decode( isset( $event['reunion'] ) ? $event['reunion'] : '', ENT_QUOTES, 'UTF-8' );
+		$title     = html_entity_decode( isset( $event['reunion'] ) ? $event['reunion'] : '', ENT_QUOTES, 'UTF-8' );
 		$start_utc = isset( $event['debut_utc'] ) ? (string) $event['debut_utc'] : '';
 		$end_utc   = isset( $event['fin_utc'] ) ? (string) $event['fin_utc'] : '';
 
@@ -301,8 +301,8 @@ final class WP_Programmation_Share {
 		if ( '' !== $start_utc && '' !== $end_utc ) {
 			try {
 				$utc = new DateTimeZone( 'UTC' );
-				$s = new DateTimeImmutable( $start_utc, $utc );
-				$e = new DateTimeImmutable( $end_utc, $utc );
+				$s   = new DateTimeImmutable( $start_utc, $utc );
+				$e   = new DateTimeImmutable( $end_utc, $utc );
 				if ( $e <= $s ) {
 					$e = $e->modify( '+1 day' );
 				}

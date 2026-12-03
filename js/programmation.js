@@ -12,6 +12,7 @@
 	 */
 	var COOKIE  = 'wpprog_tz_optin';
 	var MAX_AGE = 31536000; // One year.
+	var i18n    = window.wpprogI18n || {};
 
 	function readCookie() {
 		try {
@@ -141,11 +142,11 @@
 		/* Update the labels once the visitor opted in. */
 		var headings = document.querySelectorAll( '.wpprog-time-heading' );
 		for ( var h = 0; h < headings.length; h++ ) {
-			headings[ h ].textContent = 'Votre heure';
+			headings[ h ].textContent = i18n.yourTime || 'Your time';
 		}
 		var labels = document.querySelectorAll( '.wpprog-time-label-text' );
 		for ( var l = 0; l < labels.length; l++ ) {
-			labels[ l ].textContent = 'Votre heure : ';
+			labels[ l ].textContent = ( i18n.yourTimeLabel || 'Your time:' ) + ' ';
 		}
 
 		/* Remove the opt-in buttons once the conversion is done. */
@@ -175,7 +176,7 @@
 		var btn = document.createElement( 'button' );
 		btn.type = 'button';
 		btn.className = 'wpprog-tz-optin';
-		btn.textContent = 'Afficher en mon heure';
+		btn.textContent = i18n.showMyTime || 'Show in my time';
 		btn.addEventListener( 'click', acceptTimezone );
 		container.appendChild( btn );
 	}
