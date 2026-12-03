@@ -134,7 +134,7 @@
 	width: 75%;
 	margin: 14px auto;
 	border: 0;
-	border-top: 1px solid var(--wpprog-line);
+	border-top: 2px solid #1b6b5c;
 }
 
 /* Front-end form */

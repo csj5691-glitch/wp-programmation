@@ -4,7 +4,7 @@ Tags: events, calendar, schedule, shortcode, widget
 Requires at least: 5.8
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.9.17
+Stable tag: 1.9.18
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -77,6 +77,9 @@ A shortcode is registered with `add_shortcode()` and its callback returns an HTM
 Directory images such as the icon and banner are not part of the plugin ZIP. They are uploaded separately to the WordPress.org SVN `assets` directory after approval, as required by the directory guidelines.
 
 == Changelog ==
+
+= 1.9.18 =
+* Made the separator between current and next event thicker and more visible (#1b6b5c).
 
 = 1.9.17 =
 * Added a 75% horizontal separator between the current event and the next event in the current-event shortcode and widget.
