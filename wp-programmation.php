@@ -3,7 +3,7 @@
  * Plugin Name:       CSJ Programmation
  * Plugin URI:        https://github.com/csj5691-glitch/wp-programmation
  * Description:       Manage your schedule in a MySQL table: admin form, front-end shortcode form, widget, optional local data import, and automatic Paris time calculation.
- * Version:           1.9.21
+ * Version:           1.9.22
  * Requires at least: 5.8
  * Requires PHP:      7.4
  * Author:            Klodd65
@@ -20,7 +20,7 @@ require_once __DIR__ . '/includes/class-share.php';
 
 final class WP_Programmation {
 
-	const VERSION   = '1.9.21';
+	const VERSION   = '1.9.22';
 	const SLUG      = 'csj-programmation';
 	const CAP       = 'manage_options';
 	const NONCE     = 'wp_programmation_nonce';
@@ -1246,11 +1246,10 @@ final class WP_Programmation {
 				</p>
 
 				<p>
-					<label for="wpprog_front_mode"><?php esc_html_e( 'Action', 'csj-programmation' ); ?><br />
-					<select id="wpprog_front_mode" name="wpprog_mode">
+					<select id="wpprog_front_mode" name="wpprog_mode" aria-label="<?php esc_attr_e( 'Add or edit event', 'csj-programmation' ); ?>">
 						<option value="add"><?php esc_html_e( 'Add event', 'csj-programmation' ); ?></option>
 						<?php if ( $can_edit ) : ?><option value="edit"><?php esc_html_e( 'Edit event', 'csj-programmation' ); ?></option><?php endif; ?>
-					</select></label>
+					</select>
 				</p>
 				<?php if ( $can_edit ) : ?>
 				<p class="wpprog-front-edit-select" style="display:none;">

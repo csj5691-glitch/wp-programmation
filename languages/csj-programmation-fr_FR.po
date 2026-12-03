@@ -166,6 +166,9 @@ msgstr "Salle"
 msgid "— Select —"
 msgstr "— Choisir —"
 
+msgid "Add or edit event"
+msgstr "Ajouter ou modifier un événement"
+
 msgid "Action"
 msgstr "Action"
 
