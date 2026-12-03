@@ -3,7 +3,7 @@
  * Plugin Name:       CSJ Programmation
  * Plugin URI:        https://github.com/csj5691-glitch/wp-programmation
  * Description:       Manage your schedule in a MySQL table: admin form, front-end shortcode form, widget, optional local data import, and automatic Paris time calculation.
- * Version:           1.9.15
+ * Version:           1.9.16
  * Requires at least: 5.8
  * Requires PHP:      7.4
  * Author:            Klodd65
@@ -20,7 +20,7 @@ require_once __DIR__ . '/includes/class-share.php';
 
 final class WP_Programmation {
 
-	const VERSION   = '1.9.15';
+	const VERSION   = '1.9.16';
 	const SLUG      = 'csj-programmation';
 	const CAP       = 'manage_options';
 	const NONCE     = 'wp_programmation_nonce';
@@ -479,6 +479,33 @@ final class WP_Programmation {
 			return $label;
 		} catch ( Exception $ex ) {
 			return '';
+		}
+	}
+
+	/**
+	 * Whether the meeting link should be active: 15 minutes before start until end.
+	 *
+	 * @param array              $event
+	 * @param DateTimeImmutable|null $now
+	 * @return bool
+	 */
+	public static function is_meeting_link_active( $event, $now = null ) {
+		if ( empty( $event['debut_utc'] ) || empty( $event['fin_utc'] ) ) {
+			return false;
+		}
+		try {
+			$utc = new DateTimeZone( 'UTC' );
+			if ( ! $now ) {
+				$now = new DateTimeImmutable( 'now', $utc );
+			}
+			$s = ( new DateTimeImmutable( $event['debut_utc'], $utc ) )->modify( '-15 minutes' );
+			$f = new DateTimeImmutable( $event['fin_utc'], $utc );
+			if ( $f <= $s ) {
+				$f = $f->modify( '+1 day' );
+			}
+			return $now >= $s && $now < $f;
+		} catch ( Exception $ex ) {
+			return false;
 		}
 	}
 
@@ -1206,6 +1233,7 @@ final class WP_Programmation {
 
 		$share_enabled = WP_Programmation_Share::is_enabled();
 		$tzid          = self::visitor_timezone();
+		$now           = new DateTimeImmutable( 'now', new DateTimeZone( 'UTC' ) );
 
 		ob_start();
 		?>
@@ -1242,7 +1270,11 @@ final class WP_Programmation {
 							<td><?php echo esc_html( $e['salle'] ); ?></td>
 							<td>
 								<?php if ( ! empty( $e['lien'] ) ) : ?>
-									<a href="<?php echo esc_url( $e['lien'] ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Open', 'csj-programmation' ); ?> ↗</a>
+									<?php if ( self::is_meeting_link_active( $e, $now ) ) : ?>
+										<a href="<?php echo esc_url( $e['lien'] ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Open', 'csj-programmation' ); ?> ↗</a>
+									<?php else : ?>
+										<span class="wpprog-link-inactive"><?php esc_html_e( 'Open', 'csj-programmation' ); ?> ↗</span>
+									<?php endif; ?>
 								<?php endif; ?>
 							</td>
 							<?php if ( $share_enabled ) : ?>
@@ -1337,7 +1369,11 @@ final class WP_Programmation {
 					</p>
 					<?php if ( ! empty( $found['lien'] ) ) : ?>
 						<p class="wpprog-current__link">
-							<a href="<?php echo esc_url( $found['lien'] ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Join meeting', 'csj-programmation' ); ?> ↗</a>
+							<?php if ( self::is_meeting_link_active( $found, $now ) ) : ?>
+								<a href="<?php echo esc_url( $found['lien'] ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Join meeting', 'csj-programmation' ); ?> ↗</a>
+							<?php else : ?>
+								<span class="wpprog-link-inactive"><?php esc_html_e( 'Join meeting', 'csj-programmation' ); ?> ↗</span>
+							<?php endif; ?>
 						</p>
 					<?php endif; ?>
 					<?php if ( WP_Programmation_Share::is_enabled() ) : ?>
@@ -1358,7 +1394,11 @@ final class WP_Programmation {
 					</p>
 					<?php if ( ! empty( $next['lien'] ) ) : ?>
 						<p class="wpprog-current__link">
-							<a href="<?php echo esc_url( $next['lien'] ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Join meeting', 'csj-programmation' ); ?> ↗</a>
+							<?php if ( self::is_meeting_link_active( $next, $now ) ) : ?>
+								<a href="<?php echo esc_url( $next['lien'] ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Join meeting', 'csj-programmation' ); ?> ↗</a>
+							<?php else : ?>
+								<span class="wpprog-link-inactive"><?php esc_html_e( 'Join meeting', 'csj-programmation' ); ?> ↗</span>
+							<?php endif; ?>
 						</p>
 					<?php endif; ?>
 				</div>
