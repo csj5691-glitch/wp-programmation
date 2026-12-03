@@ -214,3 +214,6 @@ msgstr "Heure (UTC) :"
 msgid "Join meeting"
 msgstr "Rejoindre la réunion"
 
+msgid "Next event"
+msgstr "Prochain événement"
+

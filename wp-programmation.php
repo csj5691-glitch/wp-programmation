@@ -3,7 +3,7 @@
  * Plugin Name:       CSJ Programmation
  * Plugin URI:        https://github.com/csj5691-glitch/wp-programmation
  * Description:       Manage your schedule in a MySQL table: admin form, front-end shortcode form, widget, optional local data import, and automatic Paris time calculation.
- * Version:           1.9.14
+ * Version:           1.9.15
  * Requires at least: 5.8
  * Requires PHP:      7.4
  * Author:            Klodd65
@@ -20,7 +20,7 @@ require_once __DIR__ . '/includes/class-share.php';
 
 final class WP_Programmation {
 
-	const VERSION   = '1.9.14';
+	const VERSION   = '1.9.15';
 	const SLUG      = 'csj-programmation';
 	const CAP       = 'manage_options';
 	const NONCE     = 'wp_programmation_nonce';
@@ -1281,6 +1281,7 @@ final class WP_Programmation {
 		}
 
 		$found = null;
+		$next  = null;
 		foreach ( $events as $e ) {
 			if ( empty( $e['debut_utc'] ) || empty( $e['fin_utc'] ) ) {
 				continue;
@@ -1295,13 +1296,17 @@ final class WP_Programmation {
 				continue;
 			}
 
-			if ( $now >= $s && $now < $f ) {
+			if ( ! $found && $now >= $s && $now < $f ) {
 				$found = $e;
+				continue;
+			}
+			if ( $s > $now ) {
+				$next = $e;
 				break;
 			}
 		}
 
-		if ( ! $found ) {
+		if ( ! $found && ! $next ) {
 			return '';
 		}
 
@@ -1320,21 +1325,43 @@ final class WP_Programmation {
 		ob_start();
 		?>
 		<div class="wpprog-current">
-			<span class="wpprog-current__eyebrow"><?php esc_html_e( 'Happening now', 'csj-programmation' ); ?></span>
-			<h3 class="wpprog-current__title"><?php echo esc_html( $found['reunion'] ); ?></h3>
-			<?php if ( ! empty( $found['thematique'] ) ) : ?>
-				<p class="wpprog-current__theme"><?php echo esc_html( $found['thematique'] ); ?></p>
+			<?php if ( $found ) : ?>
+				<div class="wpprog-current__block wpprog-current__block--now">
+					<span class="wpprog-current__eyebrow"><?php esc_html_e( 'Happening now', 'csj-programmation' ); ?></span>
+					<h3 class="wpprog-current__title"><?php echo esc_html( $found['reunion'] ); ?></h3>
+					<?php if ( ! empty( $found['thematique'] ) ) : ?>
+						<p class="wpprog-current__theme"><?php echo esc_html( $found['thematique'] ); ?></p>
+					<?php endif; ?>
+					<p class="wpprog-current__times">
+						<span class="wpprog-time-label"><span class="wpprog-time-label-text"><?php esc_html_e( 'Time (UTC):', 'csj-programmation' ); ?> </span><strong class="wpprog-visitor-now" data-wpprog-tz="<?php echo esc_attr( $tzid ); ?>"><?php echo esc_html( $visitor_now ); ?></strong></span>
+					</p>
+					<?php if ( ! empty( $found['lien'] ) ) : ?>
+						<p class="wpprog-current__link">
+							<a href="<?php echo esc_url( $found['lien'] ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Join meeting', 'csj-programmation' ); ?> ↗</a>
+						</p>
+					<?php endif; ?>
+					<?php if ( WP_Programmation_Share::is_enabled() ) : ?>
+						<?php echo WP_Programmation_Share::current_actions( $found ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Trusted markup; all values escaped in the share class. ?>
+					<?php endif; ?>
+				</div>
 			<?php endif; ?>
-			<p class="wpprog-current__times">
-				<span class="wpprog-time-label"><span class="wpprog-time-label-text"><?php esc_html_e( 'Time (UTC):', 'csj-programmation' ); ?> </span><strong class="wpprog-visitor-now" data-wpprog-tz="<?php echo esc_attr( $tzid ); ?>"><?php echo esc_html( $visitor_now ); ?></strong></span>
-			</p>
-			<?php if ( ! empty( $found['lien'] ) ) : ?>
-				<p class="wpprog-current__link">
-					<a href="<?php echo esc_url( $found['lien'] ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Join meeting', 'csj-programmation' ); ?> ↗</a>
-				</p>
-			<?php endif; ?>
-			<?php if ( WP_Programmation_Share::is_enabled() ) : ?>
-				<?php echo WP_Programmation_Share::current_actions( $found ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Trusted markup; all values escaped in the share class. ?>
+			<?php if ( $next ) : ?>
+				<?php $next_utc = self::utc_range_event( $next ); ?>
+				<div class="wpprog-current__block wpprog-current__block--next">
+					<span class="wpprog-current__eyebrow"><?php esc_html_e( 'Next event', 'csj-programmation' ); ?></span>
+					<h3 class="wpprog-current__title"><?php echo esc_html( $next['reunion'] ); ?></h3>
+					<?php if ( ! empty( $next['thematique'] ) ) : ?>
+						<p class="wpprog-current__theme"><?php echo esc_html( $next['thematique'] ); ?></p>
+					<?php endif; ?>
+					<p class="wpprog-current__times">
+						<span class="wpprog-time-label"><span class="wpprog-time-label-text"><?php esc_html_e( 'Time (UTC):', 'csj-programmation' ); ?> </span><strong class="wpprog-visitor-time" data-wpprog-start="<?php echo esc_attr( $next_utc[0] ); ?>" data-wpprog-end="<?php echo esc_attr( $next_utc[1] ); ?>" data-wpprog-tz="<?php echo esc_attr( $tzid ); ?>"><?php echo esc_html( self::utc_time_label( $next ) ); ?></strong></span>
+					</p>
+					<?php if ( ! empty( $next['lien'] ) ) : ?>
+						<p class="wpprog-current__link">
+							<a href="<?php echo esc_url( $next['lien'] ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Join meeting', 'csj-programmation' ); ?> ↗</a>
+						</p>
+					<?php endif; ?>
+				</div>
 			<?php endif; ?>
 		</div>
 		<?php

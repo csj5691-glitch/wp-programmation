@@ -212,3 +212,6 @@ msgstr ""
 msgid "Join meeting"
 msgstr ""
 
+msgid "Next event"
+msgstr ""
+
