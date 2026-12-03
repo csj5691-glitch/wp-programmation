@@ -164,6 +164,12 @@ msgstr ""
 msgid "— Select —"
 msgstr ""
 
+msgid "Action"
+msgstr ""
+
+msgid "Event to edit"
+msgstr ""
+
 msgid "Address"
 msgstr ""
 

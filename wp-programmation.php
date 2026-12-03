@@ -3,7 +3,7 @@
  * Plugin Name:       CSJ Programmation
  * Plugin URI:        https://github.com/csj5691-glitch/wp-programmation
  * Description:       Manage your schedule in a MySQL table: admin form, front-end shortcode form, widget, optional local data import, and automatic Paris time calculation.
- * Version:           1.9.20
+ * Version:           1.9.21
  * Requires at least: 5.8
  * Requires PHP:      7.4
  * Author:            Klodd65
@@ -20,7 +20,7 @@ require_once __DIR__ . '/includes/class-share.php';
 
 final class WP_Programmation {
 
-	const VERSION   = '1.9.20';
+	const VERSION   = '1.9.21';
 	const SLUG      = 'csj-programmation';
 	const CAP       = 'manage_options';
 	const NONCE     = 'wp_programmation_nonce';
@@ -1141,6 +1141,20 @@ final class WP_Programmation {
 			'lien'        => $lien,
 		);
 
+		$mode = isset( $_POST['wpprog_mode'] ) ? sanitize_key( wp_unslash( $_POST['wpprog_mode'] ) ) : 'add'; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified above.
+		$id   = isset( $_POST['id'] ) ? (int) $_POST['id'] : 0; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified above.
+		if ( 'edit' === $mode ) {
+			if ( $id <= 0 || ! is_user_logged_in() ) {
+				self::front_redirect( 'error' );
+			}
+			$exists = $wpdb->get_var( $wpdb->prepare( "SELECT id FROM " . self::table() . " WHERE id = %d", $id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table via $wpdb; by design.
+			if ( ! $exists ) {
+				self::front_redirect( 'error' );
+			}
+			$done = $wpdb->update( self::table(), $data, array( 'id' => $id ), array_fill( 0, count( $data ), '%s' ), array( '%d' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table via $wpdb; by design.
+			self::front_redirect( false !== $done ? 'updated' : 'error' );
+		}
+
 		$done = $wpdb->insert( self::table(), $data, array_fill( 0, count( $data ), '%s' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table via $wpdb; by design.
 		self::front_redirect( false !== $done ? 'added' : 'error' );
 	}
@@ -1175,8 +1189,9 @@ final class WP_Programmation {
 		}
 
 		$labels = array(
-			'added' => __( 'Event added.', 'csj-programmation' ),
-			'error' => 'L’enregistrement a échoué. Vérifie les champs et réessaie.',
+			'added'   => __( 'Event added.', 'csj-programmation' ),
+			'updated' => __( 'Event updated.', 'csj-programmation' ),
+			'error'   => __( 'Save failed. Check the fields and try again.', 'csj-programmation' ),
 		);
 
 		$notice = '';
@@ -1188,6 +1203,33 @@ final class WP_Programmation {
 			}
 		}
 
+		$can_edit    = is_user_logged_in();
+		$events_js   = array();
+		if ( $can_edit ) {
+			foreach ( self::events() as $ev ) {
+				try {
+					$est = new DateTimeZone( 'America/Toronto' );
+					$utc = new DateTimeZone( 'UTC' );
+					$s = ( new DateTimeImmutable( $ev['debut_utc'], $utc ) )->setTimezone( $est );
+					$f = ( new DateTimeImmutable( $ev['fin_utc'], $utc ) )->setTimezone( $est );
+					$events_js[] = array(
+						'id' => (int) $ev['id'],
+						'reunion' => $ev['reunion'],
+						'jour' => $s->format( 'Y-m-d' ),
+						'jour_fin' => $f->format( 'Y-m-d' ),
+						'debut' => $s->format( 'H:i' ),
+						'fin' => $f->format( 'H:i' ),
+						'thematique' => $ev['thematique'],
+						'type' => $ev['type'],
+						'salle' => $ev['salle'],
+						'salle_nom' => isset( $ev['salle_nom'] ) ? $ev['salle_nom'] : '',
+						'adresse' => isset( $ev['adresse'] ) ? $ev['adresse'] : '',
+						'lien' => $ev['lien'],
+					);
+				} catch ( Exception $ex ) { /* skip */ }
+			}
+		}
+
 		ob_start();
 		?>
 		<div class="wpprog-form-front">
@@ -1195,12 +1237,32 @@ final class WP_Programmation {
 				<p class="wpprog-form-front__notice wpprog-form-front__notice--<?php echo esc_attr( $notice ); ?>"><?php echo esc_html( $labels[ $notice ] ); ?></p>
 			<?php endif; ?>
 			<h3 class="wpprog-form-front__title"><?php echo esc_html( $atts['title'] ); ?></h3>
-			<form method="post" action="">
+			<form method="post" action="" class="wpprog-front-form-el">
 				<?php wp_nonce_field( 'programmation_front_save_' . $access, 'programmation_front_nonce' ); ?>
 				<input type="hidden" name="programmation_front_form" value="1" />
+				<input type="hidden" name="id" id="wpprog_front_id" value="0" />
 				<p class="wpprog-form-front__hp" aria-hidden="true">
 					<label><?php esc_html_e( 'Website', 'csj-programmation' ); ?> <input type="text" name="programmation_website" value="" tabindex="-1" autocomplete="off" /></label>
 				</p>
+
+				<p>
+					<label for="wpprog_front_mode"><?php esc_html_e( 'Action', 'csj-programmation' ); ?><br />
+					<select id="wpprog_front_mode" name="wpprog_mode">
+						<option value="add"><?php esc_html_e( 'Add event', 'csj-programmation' ); ?></option>
+						<?php if ( $can_edit ) : ?><option value="edit"><?php esc_html_e( 'Edit event', 'csj-programmation' ); ?></option><?php endif; ?>
+					</select></label>
+				</p>
+				<?php if ( $can_edit ) : ?>
+				<p class="wpprog-front-edit-select" style="display:none;">
+					<label for="wpprog_front_event_id"><?php esc_html_e( 'Event to edit', 'csj-programmation' ); ?><br />
+					<select id="wpprog_front_event_id">
+						<option value="0"><?php esc_html_e( '— Select —', 'csj-programmation' ); ?></option>
+						<?php foreach ( $events_js as $ev ) : ?>
+							<option value="<?php echo (int) $ev['id']; ?>"><?php echo esc_html( $ev['reunion'] . ' — ' . $ev['jour'] . ' ' . $ev['debut'] ); ?></option>
+						<?php endforeach; ?>
+					</select></label>
+				</p>
+				<?php endif; ?>
 
 				<p>
 					<label for="wpprog_front_reunion"><?php esc_html_e( 'Meeting', 'csj-programmation' ); ?><br />
@@ -1256,10 +1318,18 @@ final class WP_Programmation {
 				</p>
 				<script>
 				(function(){
+					var evData=<?php echo wp_json_encode( $events_js ); ?>;
+					var mode=document.getElementById('wpprog_front_mode');
+					var pickWrap=document.querySelector('.wpprog-front-edit-select');
+					var pick=document.getElementById('wpprog_front_event_id');
+					var idField=document.getElementById('wpprog_front_id');
+					var btn=document.getElementById('wpprog_front_submit');
 					var sel=document.getElementById('wpprog_front_salle');
 					var adr=document.querySelector('.wpprog-front-adresse');
 					var nom=document.querySelector('.wpprog-front-salle-nom');
 					var lien=document.querySelector('.wpprog-front-lien');
+					var addLabel=<?php echo wp_json_encode( $atts['button'] ); ?>;
+					var editLabel=<?php echo wp_json_encode( __( 'Save changes', 'csj-programmation' ) ); ?>;
 					function toggle(){
 						var v=sel?sel.value:'';
 						var phys=(v==='physique'||v==='hybride');
@@ -1267,10 +1337,39 @@ final class WP_Programmation {
 						if(nom) nom.style.display=phys?'':'none';
 						if(lien) lien.style.display=(v==='vidéoconférence'||v==='hybride')?'':'none';
 					}
+					function setVal(id,val){ var el=document.getElementById(id); if(el) el.value=val||''; }
+					function clearForm(){
+						setVal('wpprog_front_id','0'); setVal('wpprog_front_reunion',''); setVal('wpprog_front_jour','');
+						setVal('wpprog_front_jour_fin',''); setVal('wpprog_front_heure_debut',''); setVal('wpprog_front_heure_fin','');
+						setVal('wpprog_front_thematique',''); setVal('wpprog_front_type','Normal'); setVal('wpprog_front_salle','');
+						setVal('wpprog_front_salle_nom',''); setVal('wpprog_front_adresse',''); setVal('wpprog_front_lien','');
+						if(pick) pick.value='0'; toggle();
+					}
+					function fillForm(ev){
+						setVal('wpprog_front_id', ev.id); setVal('wpprog_front_reunion', ev.reunion);
+						setVal('wpprog_front_jour', ev.jour); setVal('wpprog_front_jour_fin', ev.jour_fin);
+						setVal('wpprog_front_heure_debut', ev.debut); setVal('wpprog_front_heure_fin', ev.fin);
+						setVal('wpprog_front_thematique', ev.thematique); setVal('wpprog_front_type', ev.type);
+						setVal('wpprog_front_salle', ev.salle); setVal('wpprog_front_salle_nom', ev.salle_nom);
+						setVal('wpprog_front_adresse', ev.adresse); setVal('wpprog_front_lien', ev.lien);
+						toggle();
+					}
+					function onMode(){
+						var edit=mode && mode.value==='edit';
+						if(pickWrap) pickWrap.style.display=edit?'':'none';
+						if(btn) btn.value=edit?editLabel:addLabel;
+						if(!edit){ clearForm(); }
+					}
 					if(sel){ sel.addEventListener('change',toggle); toggle(); }
+					if(mode){ mode.addEventListener('change',onMode); onMode(); }
+					if(pick){ pick.addEventListener('change',function(){
+						var id=parseInt(pick.value,10)||0;
+						if(!id){ setVal('wpprog_front_id','0'); return; }
+						for(var i=0;i<evData.length;i++){ if(evData[i].id===id){ fillForm(evData[i]); return; } }
+					}); }
 				})();
 				</script>
-				<p><input type="submit" class="button button-primary" value="<?php echo esc_attr( $atts['button'] ); ?>" /></p>
+				<p><input type="submit" id="wpprog_front_submit" class="button button-primary" value="<?php echo esc_attr( $atts['button'] ); ?>" /></p>
 			</form>
 		</div>
 		<?php

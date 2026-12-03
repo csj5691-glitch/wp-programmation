@@ -166,6 +166,12 @@ msgstr "Salle"
 msgid "— Select —"
 msgstr "— Choisir —"
 
+msgid "Action"
+msgstr "Action"
+
+msgid "Event to edit"
+msgstr "Événement à modifier"
+
 msgid "Address"
 msgstr "Adresse"
 
