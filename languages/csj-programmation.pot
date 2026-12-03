@@ -89,6 +89,15 @@ msgstr ""
 msgid "Email"
 msgstr ""
 
+msgid "In person"
+msgstr ""
+
+msgid "Videoconference"
+msgstr ""
+
+msgid "Hybrid"
+msgstr ""
+
 msgid "Show in my time"
 msgstr ""
 
@@ -155,13 +164,10 @@ msgstr ""
 msgid "— Select —"
 msgstr ""
 
-msgid "In person"
+msgid "Room name"
 msgstr ""
 
-msgid "Videoconference"
-msgstr ""
-
-msgid "Hybrid"
+msgid "Link"
 msgstr ""
 
 msgid "Save changes"
@@ -177,9 +183,6 @@ msgid "Day"
 msgstr ""
 
 msgid "Time (UTC)"
-msgstr ""
-
-msgid "Link"
 msgstr ""
 
 msgid "Actions"

@@ -91,6 +91,15 @@ msgstr "Copier le lien"
 msgid "Email"
 msgstr "E-mail"
 
+msgid "In person"
+msgstr "Physique"
+
+msgid "Videoconference"
+msgstr "Vidéoconférence"
+
+msgid "Hybrid"
+msgstr "Hybride"
+
 msgid "Show in my time"
 msgstr "Afficher en mon heure"
 
@@ -157,14 +166,11 @@ msgstr "Salle"
 msgid "— Select —"
 msgstr "— Choisir —"
 
-msgid "In person"
-msgstr "Physique"
+msgid "Room name"
+msgstr "Salle"
 
-msgid "Videoconference"
-msgstr "Vidéoconférence"
-
-msgid "Hybrid"
-msgstr "Hybride"
+msgid "Link"
+msgstr "Lien"
 
 msgid "Save changes"
 msgstr "Enregistrer les modifications"
@@ -180,9 +186,6 @@ msgstr "Jour"
 
 msgid "Time (UTC)"
 msgstr "Heure (UTC)"
-
-msgid "Link"
-msgstr "Lien"
 
 msgid "Actions"
 msgstr "Actions"
