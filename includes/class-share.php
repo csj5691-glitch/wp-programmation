@@ -4,7 +4,10 @@
  *
  * Links are built locally: no external request, no API key.
  *
- * @package CSJ_Programmation
+ * @package   CSJ_Programmation
+ * @author    Klodd65
+ * @copyright 2026 Klodd65 — CSJ Programmation
+ * @license   GPL v2 or later
  */
 
 if ( ! defined( 'ABSPATH' ) ) {

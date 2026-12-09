@@ -112,6 +112,6 @@ Un widget s’enregistre avec `widgets_init` et une classe qui étend `WP_Widget
 
 L’icône `icon-128x128.png` et la bannière `banner-772x250.png` ne font **pas** partie du ZIP du plugin : elles sont conservées dans `wordpress-org-assets\` et seront envoyées séparément dans le dossier SVN `assets/` après approbation, comme l’exige le répertoire.
 
-## Licence
+## Licence et copyright
 
-GPL v2 ou ultérieure.
+© 2026 Klodd65 — **CSJ Programmation**. Tous les fichiers de cet ouvrage (PHP, CSS, JavaScript, fichiers de traduction et documentation) sont publiés sous licence **GPL v2 ou ultérieure** (GNU General Public License, version 2 ou toute version ultérieure).

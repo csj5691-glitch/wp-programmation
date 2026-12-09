@@ -1,3 +1,12 @@
+/*
+ * CSJ Programmation — front and admin styles.
+ *
+ * @package   CSJ_Programmation
+ * @author    Klodd65
+ * @copyright 2026 Klodd65 — CSJ Programmation
+ * @license   GPL v2 or later
+ */
+
 /* Administration */
 .wpprog-form th {
 	vertical-align: top;

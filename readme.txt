@@ -4,7 +4,7 @@ Tags: events, calendar, schedule, shortcode, widget
 Requires at least: 5.8
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.9.22
+Stable tag: 1.9.23
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -76,7 +76,14 @@ A shortcode is registered with `add_shortcode()` and its callback returns an HTM
 = Where are the plugin assets? =
 Directory images such as the icon and banner are not part of the plugin ZIP. They are uploaded separately to the WordPress.org SVN `assets` directory after approval, as required by the directory guidelines.
 
+== Copyright ==
+
+CSJ Programmation © 2026 Klodd65. All source files (PHP, CSS, JavaScript, translation files and documentation) are part of this work and are released under the GNU General Public License v2 or later.
+
 == Changelog ==
+
+= 1.9.23 =
+* Added copyright notices to all source files (PHP, CSS, JavaScript, translations and documentation).
 
 = 1.9.22 =
 * Front-end form: simplified action selector to "Add event" / "Edit event".

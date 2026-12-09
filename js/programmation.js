@@ -1,3 +1,11 @@
+/*
+ * CSJ Programmation — front-end behaviour (visitor timezone opt-in).
+ *
+ * @package   CSJ_Programmation
+ * @author    Klodd65
+ * @copyright 2026 Klodd65 — CSJ Programmation
+ * @license   GPL v2 or later
+ */
 ( function () {
 	'use strict';
 

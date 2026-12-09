@@ -1,6 +1,11 @@
 <?php
 /**
  * Uninstall: drop the plugin's MySQL table.
+ *
+ * @package CSJ_Programmation
+ * @author  Klodd65
+ * @copyright 2026 Klodd65 — CSJ Programmation
+ * @license GPL v2 or later
  */
 
 if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {
