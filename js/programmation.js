@@ -147,6 +147,22 @@
 			}
 		}
 
+		var dates = document.querySelectorAll( '.wpprog-visitor-date[data-wpprog-date]' );
+		for ( var d = 0; d < dates.length; d++ ) {
+			var stamp = new Date( dates[ d ].getAttribute( 'data-wpprog-date' ) );
+			if ( isNaN( stamp.getTime() ) ) {
+				continue;
+			}
+			try {
+				dates[ d ].textContent = new Intl.DateTimeFormat( undefined, {
+					day: 'numeric',
+					month: 'long',
+					year: 'numeric',
+					timeZone: tz
+				} ).format( stamp );
+			} catch ( e ) {}
+		}
+
 		/* Update the labels once the visitor opted in. */
 		var headings = document.querySelectorAll( '.wpprog-time-heading' );
 		for ( var h = 0; h < headings.length; h++ ) {

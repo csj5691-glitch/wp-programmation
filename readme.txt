@@ -4,7 +4,7 @@ Tags: events, calendar, schedule, shortcode, widget
 Requires at least: 5.8
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.9.31
+Stable tag: 1.9.32
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -81,6 +81,10 @@ Directory images such as the icon and banner are not part of the plugin ZIP. The
 CSJ Programmation © 2026 Klodd65. All source files (PHP, CSS, JavaScript, translation files and documentation) are part of this work and are released under the GNU General Public License v2 or later.
 
 == Changelog ==
+
+= 1.9.32 =
+* Change: front-end stylesheet provides the date line above the time in the current-event card, with the same font as the time.
+* Change: visitor timezone conversion also applies to the event date (evening meetings can fall on the next day in Europe).
 
 = 1.9.31 =
 * Plugin Check: documented the interpolated table name in the front-end edit existence check (the %i placeholder requires WordPress 6.2 and the plugin supports 5.8).
