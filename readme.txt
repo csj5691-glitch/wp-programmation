@@ -4,7 +4,7 @@ Tags: events, calendar, schedule, shortcode, widget
 Requires at least: 5.8
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.9.28
+Stable tag: 1.9.29
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -81,6 +81,10 @@ Directory images such as the icon and banner are not part of the plugin ZIP. The
 CSJ Programmation © 2026 Klodd65. All source files (PHP, CSS, JavaScript, translation files and documentation) are part of this work and are released under the GNU General Public License v2 or later.
 
 == Changelog ==
+
+= 1.9.29 =
+* Change: plugin classes are renamed with a CSJ_ prefix, so a leftover copy of an older version can no longer cause a "Cannot redeclare class" fatal error.
+* Fix: other copies of the plugin still active in wp-content/plugins are deactivated automatically on activation and on upgrade.
 
 = 1.9.28 =
 * Fix: activating the plugin no longer fails when a leftover copy of CSJ Programmation is still installed and active; the duplicate copy is automatically deactivated during activation.

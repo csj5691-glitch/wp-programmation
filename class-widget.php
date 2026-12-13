@@ -12,7 +12,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-final class WP_Programmation_Widget extends WP_Widget {
+final class CSJ_Programmation_Widget extends WP_Widget {
 
 	/**
 	 * Register the widget.
@@ -43,13 +43,13 @@ final class WP_Programmation_Widget extends WP_Widget {
 		}
 
 		if ( 'form' === $display ) {
-			echo WP_Programmation::sc_form( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Trusted shortcode output; already escaped in the shortcode method.
+			echo CSJ_Programmation::sc_form( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Trusted shortcode output; already escaped in the shortcode method.
 				array(
 					'access' => isset( $instance['access'] ) ? $instance['access'] : 'admin', // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Value validated in update().
 				)
 			);
 		} elseif ( 'current' === $display ) {
-			echo WP_Programmation::sc_current( array( 'show_visitor_time' => '1' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Trusted shortcode output; already escaped in the shortcode method.
+			echo CSJ_Programmation::sc_current( array( 'show_visitor_time' => '1' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Trusted shortcode output; already escaped in the shortcode method.
 		} else {
 			$atts = array( 'show_visitor_time' => '0' );
 			if ( ! empty( $instance['type'] ) ) {
@@ -58,7 +58,7 @@ final class WP_Programmation_Widget extends WP_Widget {
 			if ( ! empty( $instance['jour'] ) ) {
 				$atts['jour'] = $instance['jour'];
 			}
-			echo WP_Programmation::sc_table( $atts ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Trusted shortcode output; already escaped in the shortcode method.
+			echo CSJ_Programmation::sc_table( $atts ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Trusted shortcode output; already escaped in the shortcode method.
 		}
 
 		echo $args['after_widget']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Trusted shortcode output; already escaped in the shortcode method.

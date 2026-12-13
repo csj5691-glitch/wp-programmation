@@ -14,7 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-final class WP_Programmation_Share {
+final class CSJ_Programmation_Share {
 
 	const OPTION = 'wpprog_share_settings';
 
@@ -122,14 +122,14 @@ final class WP_Programmation_Share {
 			'wpprog-share',
 			plugins_url( 'css/wpprog-share.css', dirname( __DIR__ ) . '/wp-programmation.php' ),
 			array(),
-			WP_Programmation::VERSION,
+			CSJ_Programmation::VERSION,
 			'all'
 		);
 		wp_enqueue_script(
 			'wpprog-share',
 			plugins_url( 'js/wpprog-share.js', dirname( __DIR__ ) . '/wp-programmation.php' ),
 			array(),
-			WP_Programmation::VERSION,
+			CSJ_Programmation::VERSION,
 			true
 		);
 	}
@@ -244,7 +244,7 @@ final class WP_Programmation_Share {
 	 * @return string
 	 */
 	private static function event_title( $id ) {
-		$event = WP_Programmation::event( $id );
+		$event = CSJ_Programmation::event( $id );
 		return $event && isset( $event['reunion'] ) ? $event['reunion'] : '';
 	}
 
@@ -275,7 +275,7 @@ final class WP_Programmation_Share {
 			exit;
 		}
 
-		$event = WP_Programmation::event( $id );
+		$event = CSJ_Programmation::event( $id );
 		if ( ! $event ) {
 			status_header( 404 );
 			exit;

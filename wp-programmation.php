@@ -3,7 +3,7 @@
  * Plugin Name:       CSJ Programmation
  * Plugin URI:        https://github.com/csj5691-glitch/wp-programmation
  * Description:       Manage your schedule in a MySQL table: admin form, front-end shortcode form, widget, optional local data import, and automatic Paris time calculation.
- * Version:           1.9.28
+ * Version:           1.9.29
  * Requires at least: 5.8
  * Requires PHP:      7.4
  * Author:            Klodd65
@@ -19,17 +19,13 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /*
- * A second copy of this plugin already loaded in this request (typically a leftover
- * folder in wp-content/plugins) would make the class declarations below fatal with
- * "Cannot redeclare class". In that case the classes are not declared at all; only an
- * activation hook is registered so that activating this copy removes the duplicates
- * from the active plugins list. This file is therefore activated successfully and,
- * from the next request on, it loads normally.
- *
- * WP_Programmation_Share is used as the probe because it lives in a separate file:
- * unlike WP_Programmation, it is not declared early by the PHP compiler.
+ * Two copies of this plugin in wp-content/plugins (a leftover folder is common after a
+ * manual upload) would redeclare the classes below and raise a fatal error. The classes
+ * now use a CSJ_ prefix, so an older copy that still uses the historical
+ * WP_Programmation names can no longer collide. Two copies of this version are detected
+ * with the constant below: the second one only cleans up at activation, then stands down.
  */
-if ( defined( 'CSJ_PROGRAMMATION_LOADED' ) || class_exists( 'WP_Programmation_Share', false ) ) {
+if ( defined( 'CSJ_PROGRAMMATION_LOADED' ) ) {
 	register_activation_hook(
 		__FILE__,
 		static function () {
@@ -37,16 +33,11 @@ if ( defined( 'CSJ_PROGRAMMATION_LOADED' ) || class_exists( 'WP_Programmation_Sh
 				require_once ABSPATH . 'wp-admin/includes/plugin.php';
 			}
 
-			$self  = plugin_basename( __FILE__ );
-			$dupes = array();
+			$self = plugin_basename( __FILE__ );
 			foreach ( (array) get_option( 'active_plugins', array() ) as $plugin ) {
 				if ( $plugin !== $self && 'wp-programmation.php' === basename( (string) $plugin ) ) {
-					$dupes[] = $plugin;
+					deactivate_plugins( $plugin, true );
 				}
-			}
-
-			if ( $dupes ) {
-				deactivate_plugins( $dupes, true );
 			}
 		}
 	);
@@ -56,9 +47,9 @@ define( 'CSJ_PROGRAMMATION_LOADED', true );
 
 require_once __DIR__ . '/includes/class-share.php';
 
-final class WP_Programmation {
+final class CSJ_Programmation {
 
-	const VERSION   = '1.9.28';
+	const VERSION   = '1.9.29';
 	const SLUG      = 'csj-programmation';
 	const CAP       = 'manage_options';
 	const NONCE     = 'wp_programmation_nonce';
@@ -80,6 +71,7 @@ final class WP_Programmation {
 		add_action( 'widgets_init', array( __CLASS__, 'register_widget' ) );
 		add_action( 'admin_menu', array( __CLASS__, 'admin_menu' ) );
 		add_action( 'admin_init', array( __CLASS__, 'maybe_upgrade' ), 5 );
+		add_action( 'admin_init', array( __CLASS__, 'deactivate_duplicate_copies' ), 6 );
 		add_action( 'admin_init', array( __CLASS__, 'handle_actions' ) );
 		add_action( 'admin_notices', array( __CLASS__, 'notices' ) );
 		add_action( 'admin_enqueue_scripts', array( __CLASS__, 'admin_enqueue' ) );
@@ -88,7 +80,7 @@ final class WP_Programmation {
 		add_shortcode( 'programmation_form', array( __CLASS__, 'sc_form' ) );
 		add_shortcode( 'programmation', array( __CLASS__, 'sc_table' ) );
 		add_shortcode( 'programmation_en_cours', array( __CLASS__, 'sc_current' ) );
-		WP_Programmation_Share::init();
+		CSJ_Programmation_Share::init();
 	}
 
 	/**
@@ -114,6 +106,8 @@ final class WP_Programmation {
 	 * Create the (empty) MySQL table on activation.
 	 */
 	public static function activate() {
+		self::deactivate_duplicate_copies();
+
 		global $wpdb;
 		$table   = self::table();
 		$charset = $wpdb->get_charset_collate();
@@ -153,6 +147,24 @@ final class WP_Programmation {
 			return;
 		}
 		self::activate();
+	}
+
+	/**
+	 * Deactivate other copies of this plugin that are still active in wp-content/plugins.
+	 *
+	 * @return void
+	 */
+	public static function deactivate_duplicate_copies() {
+		if ( ! function_exists( 'deactivate_plugins' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/plugin.php';
+		}
+
+		$self = plugin_basename( __FILE__ );
+		foreach ( (array) get_option( 'active_plugins', array() ) as $plugin ) {
+			if ( $plugin !== $self && 'wp-programmation.php' === basename( (string) $plugin ) ) {
+				deactivate_plugins( $plugin, true );
+			}
+		}
 	}
 
 	/**
@@ -594,7 +606,7 @@ final class WP_Programmation {
 	 */
 	public static function register_widget() {
 		require_once plugin_dir_path( __FILE__ ) . 'class-widget.php';
-		register_widget( 'WP_Programmation_Widget' );
+		register_widget( 'CSJ_Programmation_Widget' );
 	}
 
 	/**
@@ -1046,7 +1058,7 @@ final class WP_Programmation {
 				</table>
 			<?php endif; ?>
 
-			<?php WP_Programmation_Share::admin_field(); ?>
+			<?php CSJ_Programmation_Share::admin_field(); ?>
 		</div>
 		<script>
 		(function(){
@@ -1453,7 +1465,7 @@ final class WP_Programmation {
 			return '';
 		}
 
-		$share_enabled = WP_Programmation_Share::is_enabled();
+		$share_enabled = CSJ_Programmation_Share::is_enabled();
 		$tzid          = self::visitor_timezone();
 		$now           = new DateTimeImmutable( 'now', new DateTimeZone( 'UTC' ) );
 
@@ -1500,14 +1512,14 @@ final class WP_Programmation {
 								<?php endif; ?>
 							</td>
 							<?php if ( $share_enabled ) : ?>
-								<td><?php echo WP_Programmation_Share::row_actions( $e['id'], $e['reunion'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Trusted markup; all values escaped in the share class. ?></td>
+								<td><?php echo CSJ_Programmation_Share::row_actions( $e['id'], $e['reunion'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Trusted markup; all values escaped in the share class. ?></td>
 							<?php endif; ?>
 						</tr>
 					<?php endforeach; ?>
 				</tbody>
 			</table>
 			<?php if ( $share_enabled ) : ?>
-				<?php echo WP_Programmation_Share::planning_actions(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Trusted markup; all values escaped in the share class. ?>
+				<?php echo CSJ_Programmation_Share::planning_actions(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Trusted markup; all values escaped in the share class. ?>
 			<?php endif; ?>
 		</div>
 		<?php
@@ -1598,8 +1610,8 @@ final class WP_Programmation {
 							<?php endif; ?>
 						</p>
 					<?php endif; ?>
-					<?php if ( WP_Programmation_Share::is_enabled() ) : ?>
-						<?php echo WP_Programmation_Share::current_actions( $found ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Trusted markup; all values escaped in the share class. ?>
+					<?php if ( CSJ_Programmation_Share::is_enabled() ) : ?>
+						<?php echo CSJ_Programmation_Share::current_actions( $found ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Trusted markup; all values escaped in the share class. ?>
 					<?php endif; ?>
 				</div>
 			<?php endif; ?>
@@ -1634,4 +1646,4 @@ final class WP_Programmation {
 	}
 }
 
-WP_Programmation::boot();
+CSJ_Programmation::boot();
