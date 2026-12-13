@@ -3,7 +3,7 @@
  * Plugin Name:       CSJ Programmation
  * Plugin URI:        https://github.com/csj5691-glitch/wp-programmation
  * Description:       Manage your schedule in a MySQL table: admin form, front-end shortcode form, widget, optional local data import, and automatic Paris time calculation.
- * Version:           1.9.32
+ * Version:           1.9.33
  * Requires at least: 5.8
  * Requires PHP:      7.4
  * Author:            Klodd65
@@ -49,7 +49,7 @@ require_once __DIR__ . '/includes/class-share.php';
 
 final class CSJ_Programmation {
 
-	const VERSION   = '1.9.32';
+	const VERSION   = '1.9.33';
 	const SLUG      = 'csj-programmation';
 	const CAP       = 'manage_options';
 	const NONCE     = 'wp_programmation_nonce';
@@ -551,6 +551,33 @@ final class CSJ_Programmation {
 				$label .= '–' . ( new DateTimeImmutable( $event['fin_utc'], $utc ) )->format( 'H:i' );
 			}
 			return $label;
+		} catch ( Exception $ex ) {
+			return '';
+		}
+	}
+
+	/**
+	 * Localised start-date label for an event, e.g. "23 December 2026".
+	 *
+	 * Falls back to UTC when no visitor timezone cookie is present;
+	 * JavaScript converts the date to the visitor timezone (see
+	 * .wpprog-visitor-date in programmation.js).
+	 *
+	 * @param array  $event
+	 * @param string $tzid  Visitor timezone identifier, or empty for UTC.
+	 * @return string
+	 */
+	private static function event_date_label( $event, $tzid = '' ) {
+		if ( empty( $event['debut_utc'] ) ) {
+			return '';
+		}
+		try {
+			$tz = new DateTimeZone( '' !== $tzid ? $tzid : 'UTC' );
+			$s  = new DateTimeImmutable( (string) $event['debut_utc'], new DateTimeZone( 'UTC' ) );
+			if ( function_exists( 'wp_date' ) ) {
+				return wp_date( 'j F Y', $s->getTimestamp(), $tz );
+			}
+			return $s->setTimezone( $tz )->format( 'j F Y' );
 		} catch ( Exception $ex ) {
 			return '';
 		}
@@ -1599,6 +1626,7 @@ final class CSJ_Programmation {
 					<?php if ( ! empty( $found['thematique'] ) ) : ?>
 						<p class="wpprog-current__theme"><?php echo esc_html( $found['thematique'] ); ?></p>
 					<?php endif; ?>
+					<p class="wpprog-current__date"><span class="wpprog-time-label"><?php esc_html_e( 'Date:', 'csj-programmation' ); ?> <strong class="wpprog-visitor-date" data-wpprog-date="<?php echo esc_attr( self::utc_range_event( $found )[0] ); ?>"><?php echo esc_html( self::event_date_label( $found, $tzid ) ); ?></strong></span></p>
 					<p class="wpprog-current__times">
 						<span class="wpprog-time-label"><span class="wpprog-time-label-text"><?php esc_html_e( 'Time (UTC):', 'csj-programmation' ); ?> </span><strong class="wpprog-visitor-now" data-wpprog-tz="<?php echo esc_attr( $tzid ); ?>"><?php echo esc_html( $visitor_now ); ?></strong></span>
 					</p>
@@ -1627,6 +1655,7 @@ final class CSJ_Programmation {
 					<?php if ( ! empty( $next['thematique'] ) ) : ?>
 						<p class="wpprog-current__theme"><?php echo esc_html( $next['thematique'] ); ?></p>
 					<?php endif; ?>
+					<p class="wpprog-current__date"><span class="wpprog-time-label"><?php esc_html_e( 'Date:', 'csj-programmation' ); ?> <strong class="wpprog-visitor-date" data-wpprog-date="<?php echo esc_attr( $next_utc[0] ); ?>"><?php echo esc_html( self::event_date_label( $next, $tzid ) ); ?></strong></span></p>
 					<p class="wpprog-current__times">
 						<span class="wpprog-time-label"><span class="wpprog-time-label-text"><?php esc_html_e( 'Time (UTC):', 'csj-programmation' ); ?> </span><strong class="wpprog-visitor-time" data-wpprog-start="<?php echo esc_attr( $next_utc[0] ); ?>" data-wpprog-end="<?php echo esc_attr( $next_utc[1] ); ?>" data-wpprog-tz="<?php echo esc_attr( $tzid ); ?>"><?php echo esc_html( self::utc_time_label( $next ) ); ?></strong></span>
 					</p>

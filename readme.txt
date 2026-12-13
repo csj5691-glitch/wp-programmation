@@ -4,7 +4,7 @@ Tags: events, calendar, schedule, shortcode, widget
 Requires at least: 5.8
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.9.32
+Stable tag: 1.9.33
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -81,6 +81,9 @@ Directory images such as the icon and banner are not part of the plugin ZIP. The
 CSJ Programmation © 2026 Klodd65. All source files (PHP, CSS, JavaScript, translation files and documentation) are part of this work and are released under the GNU General Public License v2 or later.
 
 == Changelog ==
+
+= 1.9.33 =
+* Change: the current-event card ([programmation_en_cours] shortcode and Schedule widget in "Current event" mode) now shows the event date above the time, in the same font, converted to the visitor timezone.
 
 = 1.9.32 =
 * Change: front-end stylesheet provides the date line above the time in the current-event card, with the same font as the time.
