@@ -3,7 +3,7 @@
  * Plugin Name:       CSJ Programmation
  * Plugin URI:        https://github.com/csj5691-glitch/wp-programmation
  * Description:       Manage your schedule in a MySQL table: admin form, front-end shortcode form, widget, optional local data import, and automatic Paris time calculation.
- * Version:           1.9.29
+ * Version:           1.9.30
  * Requires at least: 5.8
  * Requires PHP:      7.4
  * Author:            Klodd65
@@ -49,7 +49,7 @@ require_once __DIR__ . '/includes/class-share.php';
 
 final class CSJ_Programmation {
 
-	const VERSION   = '1.9.29';
+	const VERSION   = '1.9.30';
 	const SLUG      = 'csj-programmation';
 	const CAP       = 'manage_options';
 	const NONCE     = 'wp_programmation_nonce';
@@ -1198,7 +1198,8 @@ final class CSJ_Programmation {
 			if ( $id <= 0 || ! is_user_logged_in() ) {
 				self::front_redirect( 'error' );
 			}
-			$exists = $wpdb->get_var( $wpdb->prepare( "SELECT id FROM " . self::table() . " WHERE id = %d", $id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table via $wpdb; by design.
+			$table  = self::table();
+			$exists = $wpdb->get_var( $wpdb->prepare( "SELECT id FROM {$table} WHERE id = %d", $id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,PluginCheck.Security.DirectDB.UnescapedDBParameter -- Custom table name comes from $wpdb->prefix; the id is prepared. By design.
 			if ( ! $exists ) {
 				self::front_redirect( 'error' );
 			}
