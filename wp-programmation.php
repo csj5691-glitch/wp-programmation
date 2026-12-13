@@ -3,7 +3,7 @@
  * Plugin Name:       CSJ Programmation
  * Plugin URI:        https://github.com/csj5691-glitch/wp-programmation
  * Description:       Manage your schedule in a MySQL table: admin form, front-end shortcode form, widget, optional local data import, and automatic Paris time calculation.
- * Version:           1.9.24
+ * Version:           1.9.25
  * Requires at least: 5.8
  * Requires PHP:      7.4
  * Author:            Klodd65
@@ -18,11 +18,21 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/*
+ * Guard against duplicate copies of the plugin being present in wp-content/plugins
+ * (for example a leftover folder from a manual SFTP deploy). Loading the same class
+ * twice would raise a fatal "Cannot redeclare class" error and break activation.
+ */
+if ( defined( 'CSJ_PROGRAMMATION_LOADED' ) ) {
+	return;
+}
+define( 'CSJ_PROGRAMMATION_LOADED', true );
+
 require_once __DIR__ . '/includes/class-share.php';
 
 final class WP_Programmation {
 
-	const VERSION   = '1.9.24';
+	const VERSION   = '1.9.25';
 	const SLUG      = 'csj-programmation';
 	const CAP       = 'manage_options';
 	const NONCE     = 'wp_programmation_nonce';
