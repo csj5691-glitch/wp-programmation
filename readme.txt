@@ -2,9 +2,9 @@
 Contributors: Klodd65
 Tags: events, calendar, schedule, shortcode, widget
 Requires at least: 5.8
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.9.23
+Stable tag: 1.9.24
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -81,6 +81,9 @@ Directory images such as the icon and banner are not part of the plugin ZIP. The
 CSJ Programmation © 2026 Klodd65. All source files (PHP, CSS, JavaScript, translation files and documentation) are part of this work and are released under the GNU General Public License v2 or later.
 
 == Changelog ==
+
+= 1.9.24 =
+* Plugin Check: updated "Tested up to" to 7.2 and documented intentional legacy database queries.
 
 = 1.9.23 =
 * Added copyright notices to all source files (PHP, CSS, JavaScript, translations and documentation).

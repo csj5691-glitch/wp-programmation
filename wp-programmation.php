@@ -3,7 +3,7 @@
  * Plugin Name:       CSJ Programmation
  * Plugin URI:        https://github.com/csj5691-glitch/wp-programmation
  * Description:       Manage your schedule in a MySQL table: admin form, front-end shortcode form, widget, optional local data import, and automatic Paris time calculation.
- * Version:           1.9.23
+ * Version:           1.9.24
  * Requires at least: 5.8
  * Requires PHP:      7.4
  * Author:            Klodd65
@@ -22,7 +22,7 @@ require_once __DIR__ . '/includes/class-share.php';
 
 final class WP_Programmation {
 
-	const VERSION   = '1.9.23';
+	const VERSION   = '1.9.24';
 	const SLUG      = 'csj-programmation';
 	const CAP       = 'manage_options';
 	const NONCE     = 'wp_programmation_nonce';
@@ -59,7 +59,8 @@ final class WP_Programmation {
 	 * Load plugin text domain.
 	 */
 	public static function load_textdomain() {
-		load_plugin_textdomain( 'csj-programmation', false, dirname( plugin_basename( __FILE__ ) ) . '/languages' );
+		// Kept on purpose: the plugin also ships local .mo files in /languages for self-hosted installs that have no WordPress.org language pack.
+		load_plugin_textdomain( 'csj-programmation', false, dirname( plugin_basename( __FILE__ ) ) . '/languages' ); // phpcs:ignore PluginCheck.CodeAnalysis.DiscouragedFunctions.load_plugin_textdomainFound -- Intentional: local translations for self-hosted installs.
 	}
 
 	/**
@@ -126,7 +127,7 @@ final class WP_Programmation {
 	private static function migrate_legacy_data() {
 		global $wpdb;
 		$table   = self::table();
-		$columns = $wpdb->get_col( "SHOW COLUMNS FROM {$table}" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,PluginCheck.Security.DirectDB.UnescapedDBParameter -- Custom table name comes from $wpdb->prefix; no user input.
+		$columns = $wpdb->get_col( "SHOW COLUMNS FROM {$table}" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,PluginCheck.Security.DirectDB.UnescapedDBParameter -- Custom table name comes from $wpdb->prefix; no user input.
 		if ( ! is_array( $columns ) ) {
 			return;
 		}
@@ -141,7 +142,7 @@ final class WP_Programmation {
 		}
 
 		if ( $has_legacy ) {
-			$rows = $wpdb->get_results( "SELECT * FROM {$table}", ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,PluginCheck.Security.DirectDB.UnescapedDBParameter -- Custom table name comes from $wpdb->prefix; by design.
+			$rows = $wpdb->get_results( "SELECT * FROM {$table}", ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,PluginCheck.Security.DirectDB.UnescapedDBParameter -- Custom table name comes from $wpdb->prefix; by design.
 			$est_tz = new DateTimeZone( 'America/Toronto' );
 			$utc_tz = new DateTimeZone( 'UTC' );
 			if ( is_array( $rows ) ) {
@@ -196,7 +197,7 @@ final class WP_Programmation {
 
 		foreach ( $legacy as $column ) {
 			if ( in_array( $column, $columns, true ) ) {
-				$wpdb->query( "ALTER TABLE {$table} DROP COLUMN {$column}" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,PluginCheck.Security.DirectDB.UnescapedDBParameter -- Custom table name and fixed column names; no user input.
+				$wpdb->query( "ALTER TABLE {$table} DROP COLUMN {$column}" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.DirectDatabaseQuery.SchemaChange,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,PluginCheck.Security.DirectDB.UnescapedDBParameter -- Custom table name and fixed column names; no user input; intentional one-time legacy column cleanup.
 			}
 		}
 	}
