@@ -3,7 +3,7 @@
  * Plugin Name:       CSJ Programmation
  * Plugin URI:        https://github.com/csj5691-glitch/wp-programmation
  * Description:       Manage your schedule in a MySQL table: admin form, front-end shortcode form, widget, optional local data import, and automatic Paris time calculation.
- * Version:           1.9.33
+ * Version:           1.9.34
  * Requires at least: 5.8
  * Requires PHP:      7.4
  * Author:            Klodd65
@@ -49,7 +49,7 @@ require_once __DIR__ . '/includes/class-share.php';
 
 final class CSJ_Programmation {
 
-	const VERSION   = '1.9.33';
+	const VERSION   = '1.9.34';
 	const SLUG      = 'csj-programmation';
 	const CAP       = 'manage_options';
 	const NONCE     = 'wp_programmation_nonce';
@@ -1560,8 +1560,9 @@ final class CSJ_Programmation {
 	 * @return string
 	 */
 	public static function sc_current( $atts = array() ) {
-		$atts          = shortcode_atts( array( 'show_visitor_time' => '1' ), is_array( $atts ) ? $atts : array(), 'programmation_en_cours' );
+		$atts          = shortcode_atts( array( 'show_visitor_time' => '1', 'heading' => '' ), is_array( $atts ) ? $atts : array(), 'programmation_en_cours' );
 		$show_visitor  = ! empty( $atts['show_visitor_time'] ) && '0' !== (string) $atts['show_visitor_time' ];
+		$heading       = trim( (string) $atts['heading'] );
 		$events        = self::events();
 		if ( empty( $events ) ) {
 			return '';
@@ -1619,6 +1620,9 @@ final class CSJ_Programmation {
 		ob_start();
 		?>
 		<div class="wpprog-current">
+			<?php if ( '' !== $heading ) : ?>
+				<h2 class="wpprog-current__heading"><?php echo esc_html( $heading ); ?></h2>
+			<?php endif; ?>
 			<?php if ( $found ) : ?>
 				<div class="wpprog-current__block wpprog-current__block--now">
 					<span class="wpprog-current__eyebrow"><?php esc_html_e( 'Happening now', 'csj-programmation' ); ?></span>

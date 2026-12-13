@@ -101,6 +101,14 @@
 	color: #1c2b28;
 }
 
+.wpprog-current__heading {
+	margin: 0 0 16px;
+	font-size: 28px;
+	font-weight: 700;
+	line-height: 1.25;
+	text-align: center;
+}
+
 .wpprog-current__eyebrow {
 	display: block;
 	font-size: 12px;

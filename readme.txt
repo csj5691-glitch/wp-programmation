@@ -4,7 +4,7 @@ Tags: events, calendar, schedule, shortcode, widget
 Requires at least: 5.8
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.9.33
+Stable tag: 1.9.34
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -20,7 +20,7 @@ Shortcodes:
 
 * `[programmation_form]` — add form on a page.
 * `[programmation]` — full events table.
-* `[programmation_en_cours]` — current event (renders **nothing** when there is none).
+* `[programmation_en_cours]` — current event (renders **nothing** when there is none). Optional `heading="..."` attribute: large centred `<h2>` on the first line of the card.
 
 `[programmation_form]` attributes: `access="admin"` (default), `access="logged"`, `access="public"`, `title`, `button`.
 
@@ -81,6 +81,9 @@ Directory images such as the icon and banner are not part of the plugin ZIP. The
 CSJ Programmation © 2026 Klodd65. All source files (PHP, CSS, JavaScript, translation files and documentation) are part of this work and are released under the GNU General Public License v2 or later.
 
 == Changelog ==
+
+= 1.9.34 =
+* Change: optional `heading` attribute on `[programmation_en_cours]` renders a large centred `<h2>` as the first line of the current-event card; the Schedule widget in "Current event" mode uses its Title field for this heading.
 
 = 1.9.33 =
 * Change: the current-event card ([programmation_en_cours] shortcode and Schedule widget in "Current event" mode) now shows the event date above the time, in the same font, converted to the visitor timezone.

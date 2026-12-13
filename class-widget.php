@@ -38,7 +38,9 @@ final class CSJ_Programmation_Widget extends WP_Widget {
 		$display = isset( $instance['display'] ) ? $instance['display'] : 'table';
 
 		echo $args['before_widget']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Trusted shortcode output; already escaped in the shortcode method.
-		if ( '' !== trim( $title ) ) {
+		// In "Current event" mode the title becomes the big centred heading on
+		// the first line of the card (see the heading attribute in sc_current()).
+		if ( '' !== trim( $title ) && 'current' !== $display ) {
 			echo $args['before_title'] . esc_html( $title ) . $args['after_title']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Trusted shortcode output; already escaped in the shortcode method.
 		}
 
@@ -49,7 +51,12 @@ final class CSJ_Programmation_Widget extends WP_Widget {
 				)
 			);
 		} elseif ( 'current' === $display ) {
-			echo CSJ_Programmation::sc_current( array( 'show_visitor_time' => '1' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Trusted shortcode output; already escaped in the shortcode method.
+			echo CSJ_Programmation::sc_current( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Trusted shortcode output; already escaped in the shortcode method.
+				array(
+					'show_visitor_time' => '1',
+					'heading'           => trim( $title ), // Value validated in update() and escaped in sc_current().
+				)
+			);
 		} else {
 			$atts = array( 'show_visitor_time' => '0' );
 			if ( ! empty( $instance['type'] ) ) {
