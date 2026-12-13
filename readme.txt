@@ -4,7 +4,7 @@ Tags: events, calendar, schedule, shortcode, widget
 Requires at least: 5.8
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.9.25
+Stable tag: 1.9.28
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -81,6 +81,16 @@ Directory images such as the icon and banner are not part of the plugin ZIP. The
 CSJ Programmation © 2026 Klodd65. All source files (PHP, CSS, JavaScript, translation files and documentation) are part of this work and are released under the GNU General Public License v2 or later.
 
 == Changelog ==
+
+= 1.9.28 =
+* Fix: activating the plugin no longer fails when a leftover copy of CSJ Programmation is still installed and active; the duplicate copy is automatically deactivated during activation.
+
+= 1.9.27 =
+* Fix: removed an incorrect duplicate-copy check that could stop the plugin from loading (the activation hook was then never registered, so no database table was created).
+* Note: if activation fails with "Cannot redeclare class WP_Programmation", an old copy of the plugin is still present in wp-content/plugins; delete the extra folder.
+
+= 1.9.26 =
+* Fix: the duplicate-copy guard now also detects an older copy of the plugin that has no guard, so activating the new version no longer triggers a fatal error while an old folder is still active.
 
 = 1.9.25 =
 * Fix: activation no longer fails with "Cannot redeclare class WP_Programmation" when an old copy of the plugin is still present; only one copy of the code is loaded.

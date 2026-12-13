@@ -3,7 +3,7 @@
  * Plugin Name:       CSJ Programmation
  * Plugin URI:        https://github.com/csj5691-glitch/wp-programmation
  * Description:       Manage your schedule in a MySQL table: admin form, front-end shortcode form, widget, optional local data import, and automatic Paris time calculation.
- * Version:           1.9.25
+ * Version:           1.9.28
  * Requires at least: 5.8
  * Requires PHP:      7.4
  * Author:            Klodd65
@@ -19,11 +19,37 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /*
- * Guard against duplicate copies of the plugin being present in wp-content/plugins
- * (for example a leftover folder from a manual SFTP deploy). Loading the same class
- * twice would raise a fatal "Cannot redeclare class" error and break activation.
+ * A second copy of this plugin already loaded in this request (typically a leftover
+ * folder in wp-content/plugins) would make the class declarations below fatal with
+ * "Cannot redeclare class". In that case the classes are not declared at all; only an
+ * activation hook is registered so that activating this copy removes the duplicates
+ * from the active plugins list. This file is therefore activated successfully and,
+ * from the next request on, it loads normally.
+ *
+ * WP_Programmation_Share is used as the probe because it lives in a separate file:
+ * unlike WP_Programmation, it is not declared early by the PHP compiler.
  */
-if ( defined( 'CSJ_PROGRAMMATION_LOADED' ) ) {
+if ( defined( 'CSJ_PROGRAMMATION_LOADED' ) || class_exists( 'WP_Programmation_Share', false ) ) {
+	register_activation_hook(
+		__FILE__,
+		static function () {
+			if ( ! function_exists( 'deactivate_plugins' ) ) {
+				require_once ABSPATH . 'wp-admin/includes/plugin.php';
+			}
+
+			$self  = plugin_basename( __FILE__ );
+			$dupes = array();
+			foreach ( (array) get_option( 'active_plugins', array() ) as $plugin ) {
+				if ( $plugin !== $self && 'wp-programmation.php' === basename( (string) $plugin ) ) {
+					$dupes[] = $plugin;
+				}
+			}
+
+			if ( $dupes ) {
+				deactivate_plugins( $dupes, true );
+			}
+		}
+	);
 	return;
 }
 define( 'CSJ_PROGRAMMATION_LOADED', true );
@@ -32,7 +58,7 @@ require_once __DIR__ . '/includes/class-share.php';
 
 final class WP_Programmation {
 
-	const VERSION   = '1.9.25';
+	const VERSION   = '1.9.28';
 	const SLUG      = 'csj-programmation';
 	const CAP       = 'manage_options';
 	const NONCE     = 'wp_programmation_nonce';
