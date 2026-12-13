@@ -3,7 +3,7 @@
  * Plugin Name:       CSJ Programmation
  * Plugin URI:        https://github.com/csj5691-glitch/wp-programmation
  * Description:       Manage your schedule in a MySQL table: admin form, front-end shortcode form, widget, optional local data import, and automatic Paris time calculation.
- * Version:           1.9.34
+ * Version:           1.9.35
  * Requires at least: 5.8
  * Requires PHP:      7.4
  * Author:            Klodd65
@@ -49,7 +49,7 @@ require_once __DIR__ . '/includes/class-share.php';
 
 final class CSJ_Programmation {
 
-	const VERSION   = '1.9.34';
+	const VERSION   = '1.9.35';
 	const SLUG      = 'csj-programmation';
 	const CAP       = 'manage_options';
 	const NONCE     = 'wp_programmation_nonce';
@@ -1563,6 +1563,16 @@ final class CSJ_Programmation {
 		$atts          = shortcode_atts( array( 'show_visitor_time' => '1', 'heading' => '' ), is_array( $atts ) ? $atts : array(), 'programmation_en_cours' );
 		$show_visitor  = ! empty( $atts['show_visitor_time'] ) && '0' !== (string) $atts['show_visitor_time' ];
 		$heading       = trim( (string) $atts['heading'] );
+		/**
+		 * Filter the large centred heading of the current-event card.
+		 *
+		 * A companion plugin can set its own heading here (for example for a
+		 * specific event series); return the heading unchanged otherwise.
+		 *
+		 * @param string $heading Heading text, '' for none.
+		 * @param array  $atts    Shortcode attributes.
+		 */
+		$heading = trim( (string) apply_filters( 'csj_programmation_current_heading', $heading, $atts ) );
 		$events        = self::events();
 		if ( empty( $events ) ) {
 			return '';
