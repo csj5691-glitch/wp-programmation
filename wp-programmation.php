@@ -3,7 +3,7 @@
  * Plugin Name:       CSJ Programmation
  * Plugin URI:        https://github.com/csj5691-glitch/wp-programmation
  * Description:       Manage your schedule in a MySQL table: admin form, front-end shortcode form, widget, optional local data import, and automatic Paris time calculation.
- * Version:           1.9.35
+ * Version:           1.9.36
  * Requires at least: 5.8
  * Requires PHP:      7.4
  * Author:            Klodd65
@@ -49,7 +49,7 @@ require_once __DIR__ . '/includes/class-share.php';
 
 final class CSJ_Programmation {
 
-	const VERSION   = '1.9.35';
+	const VERSION   = '1.9.36';
 	const SLUG      = 'csj-programmation';
 	const CAP       = 'manage_options';
 	const NONCE     = 'wp_programmation_nonce';
@@ -76,6 +76,7 @@ final class CSJ_Programmation {
 		add_action( 'admin_notices', array( __CLASS__, 'notices' ) );
 		add_action( 'admin_enqueue_scripts', array( __CLASS__, 'admin_enqueue' ) );
 		add_action( 'wp_enqueue_scripts', array( __CLASS__, 'front_enqueue' ) );
+		add_action( 'rest_api_init', array( __CLASS__, 'register_rest_routes' ) );
 		add_filter( 'script_loader_tag', array( __CLASS__, 'defer_script' ), 10, 3 );
 		add_shortcode( 'programmation_form', array( __CLASS__, 'sc_form' ) );
 		add_shortcode( 'programmation', array( __CLASS__, 'sc_table' ) );
@@ -1555,6 +1556,41 @@ final class CSJ_Programmation {
 	}
 
 	/**
+	 * REST route used to refresh the current-event card without reloading.
+	 */
+	public static function register_rest_routes() {
+		register_rest_route(
+			'csj-programmation/v1',
+			'/current',
+			array(
+				'methods'             => 'GET',
+				'callback'            => array( __CLASS__, 'rest_current' ),
+				'permission_callback' => '__return_true', // Public event data, same as the [programmation_en_cours] shortcode.
+				'args'                => array(
+					'heading' => array(
+						'type'              => 'string',
+						'default'           => '',
+						'sanitize_callback' => 'sanitize_text_field',
+					),
+				),
+			)
+		);
+	}
+
+	/**
+	 * Render the current-event card for the refresh script.
+	 *
+	 * @param WP_REST_Request $request
+	 * @return WP_REST_Response
+	 */
+	public static function rest_current( $request ) {
+		$html     = self::sc_current( array( 'heading' => (string) $request->get_param( 'heading' ) ) );
+		$response = new WP_REST_Response( array( 'html' => $html ) );
+		$response->header( 'Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0' );
+		return $response;
+	}
+
+	/**
 	 * [programmation_en_cours] — current event; nothing when empty.
 	 *
 	 * @return string
@@ -1627,9 +1663,14 @@ final class CSJ_Programmation {
 			}
 		}
 
+		$refresh_url = rest_url( 'csj-programmation/v1/current' );
+		if ( '' !== $heading ) {
+			$refresh_url = add_query_arg( 'heading', $heading, $refresh_url );
+		}
+
 		ob_start();
 		?>
-		<div class="wpprog-current">
+		<div class="wpprog-current" data-wpprog-refresh="<?php echo esc_url( $refresh_url ); ?>">
 			<?php if ( '' !== $heading ) : ?>
 				<h2 class="wpprog-current__heading"><?php echo esc_html( $heading ); ?></h2>
 			<?php endif; ?>

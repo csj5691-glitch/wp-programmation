@@ -182,6 +182,78 @@
 		}
 	}
 
+	/*
+	 * Keep the current-event card up to date during an event: the card carries
+	 * a data-wpprog-refresh URL and is replaced with fresh server HTML every
+	 * minute, so the next event appears without reloading the page.
+	 */
+	var REFRESH_MS = 60000;
+
+	function reapplyVisitorTime() {
+		var tz = readCookie();
+		if ( validTimezone( tz ) ) {
+			convert( tz );
+			return;
+		}
+		var ranges = document.querySelectorAll( '.wpprog-visitor-time' );
+		if ( ranges.length ) {
+			addOptInButton( ranges[ 0 ] );
+		}
+	}
+
+	function refreshCard( card ) {
+		var url = card.getAttribute( 'data-wpprog-refresh' );
+		if ( ! url || typeof window.fetch !== 'function' ) {
+			return;
+		}
+		window.fetch( url, { credentials: 'same-origin', headers: { Accept: 'application/json' } } )
+			.then( function ( response ) { return response.ok ? response.json() : null; } )
+			.then( function ( data ) {
+				if ( ! data || typeof data.html !== 'string' ) {
+					return;
+				}
+				var parent = card.parentNode;
+				if ( ! parent ) {
+					return;
+				}
+				if ( '' === data.html.replace( /\s/g, '' ) ) {
+					parent.removeChild( card );
+				} else {
+					var holder = document.createElement( 'div' );
+					holder.innerHTML = data.html;
+					var fresh = holder.firstElementChild;
+					if ( ! fresh ) {
+						return;
+					}
+					parent.replaceChild( fresh, card );
+				}
+				reapplyVisitorTime();
+			} )
+			.catch( function () {} );
+	}
+
+	function refreshCards() {
+		if ( document.hidden ) {
+			return;
+		}
+		var cards = document.querySelectorAll( '[data-wpprog-refresh]' );
+		for ( var i = 0; i < cards.length; i++ ) {
+			refreshCard( cards[ i ] );
+		}
+	}
+
+	function startAutoRefresh() {
+		if ( ! document.querySelector( '[data-wpprog-refresh]' ) ) {
+			return;
+		}
+		window.setInterval( refreshCards, REFRESH_MS );
+		document.addEventListener( 'visibilitychange', function () {
+			if ( ! document.hidden ) {
+				refreshCards();
+			}
+		} );
+	}
+
 	function acceptTimezone() {
 		var tz = detectTimezone();
 		if ( ! tz ) {
@@ -206,6 +278,7 @@
 	}
 
 	function init() {
+		startAutoRefresh();
 		var stored = readCookie();
 		if ( validTimezone( stored ) ) {
 			convert( stored );
