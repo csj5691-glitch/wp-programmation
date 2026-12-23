@@ -20,7 +20,7 @@ Contrairement à un calendrier d'événements générique, ce plugin affiche sys
 |---|---|
 | `[programmation_form]` | Formulaire d'ajout dans une page |
 | `[programmation]` | Table complète des événements |
-| `[programmation_en_cours]` | Événement en cours (rien s'il n'y a rien) |
+| `[programmation_en_cours]` | Événement en cours (rien s'il n'y a rien). Attributs : `heading="..."` (gros titre centré), `background="https://…"` (image d'arrière-plan) |
 
 ### Utiliser un shortcode dans une page
 
@@ -37,7 +37,7 @@ Cocher **Partage** dans la page d’administration **Programmation** pour ajoute
 1. Aller dans **Apparence → Widgets**.
 2. Glisser le widget **Programmation** dans la barre latérale.
 3. Choisir l’affichage : table complète, événement en cours ou formulaire d’ajout.
-4. Facultatif : filtrer par type (`Normal` / `Service`) ou par jour, et définir l’accès au formulaire.
+4. Facultatif : filtrer par type (`Normal` / `Service`) ou par jour, définir l’accès au formulaire, et pour l’événement en cours : une URL d’image d’arrière-plan (un voile clair garde le texte lisible).
 5. Enregistrer.
 
 ### Formulaire

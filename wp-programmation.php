@@ -3,7 +3,7 @@
  * Plugin Name:       CSJ Programmation
  * Plugin URI:        https://github.com/csj5691-glitch/wp-programmation
  * Description:       Manage your schedule in a MySQL table: admin form, front-end shortcode form, widget, optional local data import, and automatic Paris time calculation.
- * Version:           1.9.36
+ * Version:           1.9.37
  * Requires at least: 5.8
  * Requires PHP:      7.4
  * Author:            Klodd65
@@ -49,7 +49,7 @@ require_once __DIR__ . '/includes/class-share.php';
 
 final class CSJ_Programmation {
 
-	const VERSION   = '1.9.36';
+	const VERSION   = '1.9.37';
 	const SLUG      = 'csj-programmation';
 	const CAP       = 'manage_options';
 	const NONCE     = 'wp_programmation_nonce';
@@ -1567,10 +1567,15 @@ final class CSJ_Programmation {
 				'callback'            => array( __CLASS__, 'rest_current' ),
 				'permission_callback' => '__return_true', // Public event data, same as the [programmation_en_cours] shortcode.
 				'args'                => array(
-					'heading' => array(
+					'heading'    => array(
 						'type'              => 'string',
 						'default'           => '',
 						'sanitize_callback' => 'sanitize_text_field',
+					),
+					'background' => array(
+						'type'              => 'string',
+						'default'           => '',
+						'sanitize_callback' => 'esc_url_raw',
 					),
 				),
 			)
@@ -1584,7 +1589,12 @@ final class CSJ_Programmation {
 	 * @return WP_REST_Response
 	 */
 	public static function rest_current( $request ) {
-		$html     = self::sc_current( array( 'heading' => (string) $request->get_param( 'heading' ) ) );
+		$html     = self::sc_current(
+			array(
+				'heading'    => (string) $request->get_param( 'heading' ),
+				'background' => (string) $request->get_param( 'background' ),
+			)
+		);
 		$response = new WP_REST_Response( array( 'html' => $html ) );
 		$response->header( 'Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0' );
 		return $response;
@@ -1596,9 +1606,12 @@ final class CSJ_Programmation {
 	 * @return string
 	 */
 	public static function sc_current( $atts = array() ) {
-		$atts          = shortcode_atts( array( 'show_visitor_time' => '1', 'heading' => '' ), is_array( $atts ) ? $atts : array(), 'programmation_en_cours' );
+		$atts          = shortcode_atts( array( 'show_visitor_time' => '1', 'heading' => '', 'background' => '' ), is_array( $atts ) ? $atts : array(), 'programmation_en_cours' );
 		$show_visitor  = ! empty( $atts['show_visitor_time'] ) && '0' !== (string) $atts['show_visitor_time' ];
 		$heading       = trim( (string) $atts['heading'] );
+		$background    = esc_url_raw( trim( (string) $atts['background'] ) );
+		// Keep the URL inside the CSS url('...') wrapper of the inline style.
+		$background    = str_replace( array( "'", '"', '(', ')', '\\' ), array( '%27', '%22', '%28', '%29', '%5C' ), $background );
 		/**
 		 * Filter the large centred heading of the current-event card.
 		 *
@@ -1667,10 +1680,18 @@ final class CSJ_Programmation {
 		if ( '' !== $heading ) {
 			$refresh_url = add_query_arg( 'heading', $heading, $refresh_url );
 		}
+		if ( '' !== $background ) {
+			$refresh_url = add_query_arg( 'background', $background, $refresh_url );
+		}
+
+		$card_style = '';
+		if ( '' !== $background ) {
+			$card_style = "background-image: linear-gradient(rgba(244,248,247,.70), rgba(244,248,247,.70)), url('" . $background . "'); background-size: cover; background-position: center;";
+		}
 
 		ob_start();
 		?>
-		<div class="wpprog-current" data-wpprog-refresh="<?php echo esc_url( $refresh_url ); ?>">
+		<div class="wpprog-current"<?php echo '' !== $card_style ? ' style="' . esc_attr( $card_style ) . '"' : ''; ?> data-wpprog-refresh="<?php echo esc_url( $refresh_url ); ?>">
 			<?php if ( '' !== $heading ) : ?>
 				<h2 class="wpprog-current__heading"><?php echo esc_html( $heading ); ?></h2>
 			<?php endif; ?>

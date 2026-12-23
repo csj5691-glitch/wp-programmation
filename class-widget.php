@@ -55,6 +55,7 @@ final class CSJ_Programmation_Widget extends WP_Widget {
 				array(
 					'show_visitor_time' => '1',
 					'heading'           => trim( $title ), // Value validated in update() and escaped in sc_current().
+					'background'        => isset( $instance['background'] ) ? $instance['background'] : '', // URL validated in update().
 				)
 			);
 		} else {
@@ -83,6 +84,7 @@ final class CSJ_Programmation_Widget extends WP_Widget {
 		$access  = isset( $instance['access'] ) ? $instance['access'] : 'admin';
 		$type    = isset( $instance['type'] ) ? $instance['type'] : '';
 		$jour    = isset( $instance['jour'] ) ? $instance['jour'] : '';
+		$background = isset( $instance['background'] ) ? $instance['background'] : '';
 		?>
 		<p>
 			<label for="<?php echo esc_attr( $this->get_field_id( 'title' ) ); ?>"><?php esc_html_e( 'Title:', 'csj-programmation' ); ?></label>
@@ -119,6 +121,10 @@ final class CSJ_Programmation_Widget extends WP_Widget {
 			<label for="<?php echo esc_attr( $this->get_field_id( 'jour' ) ); ?>"><?php esc_html_e( 'Day filter (optional):', 'csj-programmation' ); ?></label>
 			<input class="widefat" id="<?php echo esc_attr( $this->get_field_id( 'jour' ) ); ?>" name="<?php echo esc_attr( $this->get_field_name( 'jour' ) ); ?>" type="text" placeholder="<?php esc_attr_e( '2026-12-24 or 2026-12', 'csj-programmation' ); ?>" value="<?php echo esc_attr( $jour ); ?>" />
 		</p>
+		<p>
+			<label for="<?php echo esc_attr( $this->get_field_id( 'background' ) ); ?>"><?php esc_html_e( 'Background image URL (optional, current event):', 'csj-programmation' ); ?></label>
+			<input class="widefat" id="<?php echo esc_attr( $this->get_field_id( 'background' ) ); ?>" name="<?php echo esc_attr( $this->get_field_name( 'background' ) ); ?>" type="url" placeholder="https://…/image.webp" value="<?php echo esc_attr( $background ); ?>" />
+		</p>
 		<?php
 		return '';
 	}
@@ -137,6 +143,7 @@ final class CSJ_Programmation_Widget extends WP_Widget {
 		$instance['access']  = isset( $new_instance['access'] ) && in_array( $new_instance['access'], array( 'admin', 'logged', 'public' ), true ) ? $new_instance['access'] : 'admin';
 		$instance['type']    = isset( $new_instance['type'] ) && in_array( $new_instance['type'], array( 'normal', 'service' ), true ) ? $new_instance['type'] : '';
 		$instance['jour']    = isset( $new_instance['jour'] ) ? sanitize_text_field( $new_instance['jour'] ) : '';
+		$instance['background'] = isset( $new_instance['background'] ) ? esc_url_raw( $new_instance['background'] ) : '';
 		return $instance;
 	}
 }

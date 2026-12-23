@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: CSJ Programmation 1.9.36\n"
+"Project-Id-Version: CSJ Programmation 1.9.37\n"
 "Report-Msgid-Bugs-To: \n"
 "Copyright: 2026 Klodd65 — CSJ Programmation\n"
 "POT-Creation-Date: 2026-12-03 00:00+0000\n"
@@ -236,3 +236,6 @@ msgstr "Prochain événement"
 
 msgid "Date:"
 msgstr "Date :"
+
+msgid "Background image URL (optional, current event):"
+msgstr "URL de l'image d'arriere-plan (facultatif, evenement en cours) :"
